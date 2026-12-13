@@ -49,11 +49,69 @@ import {
 } from './firebase';
 import { LABELS, formatBi } from './labels';
 import {
+  completionKey,
   computeMemberLeaderboard,
   computeTeamLeaderboard,
+  getCompletionCount,
   getEmptyData,
 } from './storage';
 import { TabId, TaskPointsMode, TrackerData } from './types';
+
+interface PendingCountWrite {
+  memberId: string;
+  taskId: string;
+  nextCount: number;
+  nextAwardedPoints: number;
+  timerId: number | null;
+  seq: number;
+}
+
+function applyCompletionUpdateToData(
+  prev: TrackerData,
+  memberId: string,
+  taskId: string,
+  nextCount: number,
+  nextAwardedPoints: number
+): TrackerData {
+  const key = completionKey(memberId, taskId);
+  const existingTaskIds = prev.completions[memberId] ?? [];
+  const nextCompletions = { ...prev.completions };
+  const nextCounts = { ...prev.completionCounts };
+  const nextAwarded = { ...prev.awardedPoints };
+
+  if (nextCount <= 0) {
+    const filtered = existingTaskIds.filter((id) => id !== taskId);
+    if (filtered.length > 0) {
+      nextCompletions[memberId] = filtered;
+    } else {
+      delete nextCompletions[memberId];
+    }
+    delete nextCounts[key];
+    delete nextAwarded[key];
+  } else {
+    const safeCount = Math.min(10000, Math.max(1, Math.trunc(nextCount)));
+    const safeAwarded =
+      typeof nextAwardedPoints === 'number' && nextAwardedPoints > 0
+        ? Math.min(1000000, Math.trunc(nextAwardedPoints))
+        : 0;
+    if (!existingTaskIds.includes(taskId)) {
+      nextCompletions[memberId] = [...existingTaskIds, taskId];
+    }
+    nextCounts[key] = safeCount;
+    if (safeAwarded > 0) {
+      nextAwarded[key] = safeAwarded;
+    } else {
+      delete nextAwarded[key];
+    }
+  }
+
+  return {
+    ...prev,
+    completions: nextCompletions,
+    completionCounts: nextCounts,
+    awardedPoints: nextAwarded,
+  };
+}
 
 const MOBILE_TAB_META: Record<
   TabId,
@@ -112,6 +170,9 @@ export default function App() {
   });
 
   const hoverNavTimerRef = useRef<number | null>(null);
+  const persistedDataRef = useRef<TrackerData>(getEmptyData());
+  const pendingWritesRef = useRef<Record<string, PendingCountWrite>>({});
+  const writeSeqRef = useRef(0);
   const showHindi = false;
   const visibleTabs = isAdmin ? ADMIN_TABS : USER_TABS;
   const currentTab: TabId =
@@ -121,11 +182,37 @@ export default function App() {
     visibleTabs.findIndex((t) => t.id === currentTab)
   );
 
+  const applyPendingOverlay = (base: TrackerData): TrackerData => {
+    const pendingEntries = Object.values(pendingWritesRef.current);
+    if (pendingEntries.length === 0) return base;
+    return pendingEntries.reduce(
+      (acc, entry) =>
+        applyCompletionUpdateToData(
+          acc,
+          entry.memberId,
+          entry.taskId,
+          entry.nextCount,
+          entry.nextAwardedPoints
+        ),
+      base
+    );
+  };
+
+  const clearAllPendingWrites = () => {
+    for (const entry of Object.values(pendingWritesRef.current)) {
+      if (entry.timerId !== null) {
+        window.clearTimeout(entry.timerId);
+      }
+    }
+    pendingWritesRef.current = {};
+  };
+
   useEffect(() => {
     return () => {
       if (hoverNavTimerRef.current !== null) {
         window.clearTimeout(hoverNavTimerRef.current);
       }
+      clearAllPendingWrites();
     };
   }, []);
 
@@ -187,7 +274,8 @@ export default function App() {
     if (!authReady) return;
     const unsubscribe = subscribeToTrackerData(
       (nextData) => {
-        setData(nextData);
+        persistedDataRef.current = nextData;
+        setData(applyPendingOverlay(nextData));
         setIsLoadingData(false);
         setActionError('');
       },
@@ -296,6 +384,7 @@ export default function App() {
 
   const handleAdminLogout = async () => {
     setActionError('');
+    clearAllPendingWrites();
     try {
       await signOutAdmin();
       setIsAdmin(false);
@@ -378,27 +467,116 @@ export default function App() {
     void runAdminMutation(() => deleteTaskInDb(taskId, data));
   };
 
+  const flushPendingTaskCount = async (key: string) => {
+    const entry = pendingWritesRef.current[key];
+    if (!entry) return;
+    if (entry.timerId !== null) {
+      window.clearTimeout(entry.timerId);
+      entry.timerId = null;
+    }
+
+    const { memberId, taskId, nextCount, nextAwardedPoints, seq } = entry;
+    const persisted = persistedDataRef.current;
+    const persistedCount = getCompletionCount(
+      memberId,
+      taskId,
+      persisted.completions,
+      persisted.completionCounts
+    );
+    const persistedAwarded = persisted.awardedPoints?.[key] ?? 0;
+    const safeCount =
+      nextCount <= 0 ? 0 : Math.min(10000, Math.max(1, Math.trunc(nextCount)));
+    const safeAwarded =
+      safeCount <= 0
+        ? 0
+        : nextAwardedPoints > 0
+          ? Math.min(1000000, Math.trunc(nextAwardedPoints))
+          : 0;
+
+    if (persistedCount === safeCount && persistedAwarded === safeAwarded) {
+      if (pendingWritesRef.current[key]?.seq === seq) {
+        delete pendingWritesRef.current[key];
+      }
+      return;
+    }
+
+    const hasExistingDoc = (persisted.completions[memberId] ?? []).includes(
+      taskId
+    );
+    setActionError('');
+    try {
+      await setTaskCompletionInDb(
+        memberId,
+        taskId,
+        safeCount,
+        safeAwarded,
+        hasExistingDoc
+      );
+      if (pendingWritesRef.current[key]?.seq === seq) {
+        delete pendingWritesRef.current[key];
+      }
+    } catch (error) {
+      if (pendingWritesRef.current[key]?.seq === seq) {
+        delete pendingWritesRef.current[key];
+        setData(applyPendingOverlay(persistedDataRef.current));
+      }
+      setActionError(formatActionError(error));
+    }
+  };
+
   // Task counting & cumulative points handler (Admin only -> Firestore)
   const handleUpdateTaskCount = (
     memberId: string,
     taskId: string,
     nextCount: number,
-    nextAwardedPoints = 0
+    nextAwardedPoints = 0,
+    options?: { debounceMs?: number }
   ) => {
-    const hasExistingDoc = (data.completions[memberId] ?? []).includes(taskId);
-    void runAdminMutation(() =>
-      setTaskCompletionInDb(
-        memberId,
-        taskId,
-        nextCount,
-        nextAwardedPoints,
-        hasExistingDoc
-      )
+    if (!isAdmin) return;
+    const key = completionKey(memberId, taskId);
+    const existing = pendingWritesRef.current[key];
+    if (existing && existing.timerId !== null) {
+      window.clearTimeout(existing.timerId);
+    }
+
+    const seq = ++writeSeqRef.current;
+    const safeCount =
+      nextCount <= 0 ? 0 : Math.min(10000, Math.max(1, Math.trunc(nextCount)));
+    const safeAwarded =
+      safeCount <= 0
+        ? 0
+        : nextAwardedPoints > 0
+          ? Math.min(1000000, Math.trunc(nextAwardedPoints))
+          : 0;
+
+    const entry: PendingCountWrite = {
+      memberId,
+      taskId,
+      nextCount: safeCount,
+      nextAwardedPoints: safeAwarded,
+      timerId: null,
+      seq,
+    };
+    pendingWritesRef.current[key] = entry;
+
+    // Immediately reflect calculated points in the UI
+    setData((prev) =>
+      applyCompletionUpdateToData(prev, memberId, taskId, safeCount, safeAwarded)
     );
+
+    const debounceMs = options?.debounceMs ?? 0;
+    if (debounceMs > 0) {
+      entry.timerId = window.setTimeout(() => {
+        void flushPendingTaskCount(key);
+      }, debounceMs);
+    } else {
+      void flushPendingTaskCount(key);
+    }
   };
 
   const handleResetAll = () => {
     setResetModalOpen(false);
+    clearAllPendingWrites();
     void runAdminMutation(async () => {
       await resetAllInDb(data);
       setStatusNotice('All cloud data cleared.');

@@ -1,4 +1,4 @@
-import { KeyboardEvent, useState } from 'react';
+import { KeyboardEvent, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -25,7 +25,8 @@ interface MarkCompletionViewProps {
     memberId: string,
     taskId: string,
     nextCount: number,
-    nextAwardedPoints?: number
+    nextAwardedPoints?: number,
+    options?: { debounceMs?: number }
   ) => void;
   onNavigateTab: (tab: TabId) => void;
 }
@@ -42,7 +43,11 @@ export function MarkCompletionView({
   const [customPointsDraft, setCustomPointsDraft] = useState<
     Record<string, string>
   >({});
+  const [fixedCountDraft, setFixedCountDraft] = useState<
+    Record<string, string>
+  >({});
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const fixedEditStartRef = useRef<Record<string, number>>({});
 
   const teamNameMap = new Map(data.teams.map((t) => [t.id, t.name]));
 
@@ -139,11 +144,119 @@ export function MarkCompletionView({
       delete next[key];
       return next;
     });
+    setFixedCountDraft((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
     setRowErrors((prev) => {
       const next = { ...prev };
       delete next[key];
       return next;
     });
+  };
+
+  const handleFixedCountChange = (
+    memberId: string,
+    taskId: string,
+    rawValue: string
+  ) => {
+    const key = completionKey(memberId, taskId);
+    const digitsOnly = rawValue.replace(/\D/g, '');
+
+    if (digitsOnly === '') {
+      setFixedCountDraft((prev) => ({ ...prev, [key]: '' }));
+      setRowErrors((prev) => {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      return;
+    }
+
+    let parsed = Number.parseInt(digitsOnly, 10);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      parsed = 0;
+    }
+
+    if (parsed > 10000) {
+      parsed = 10000;
+      setRowErrors((prev) => ({
+        ...prev,
+        [key]: 'Maximum count is 10,000.',
+      }));
+    } else {
+      setRowErrors((prev) => {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+
+    setFixedCountDraft((prev) => ({ ...prev, [key]: String(parsed) }));
+    onUpdateTaskCount(memberId, taskId, parsed, 0, { debounceMs: 1000 });
+  };
+
+  const handleFixedCountBlur = (memberId: string, taskId: string) => {
+    const key = completionKey(memberId, taskId);
+    const wasEditing = key in fixedEditStartRef.current;
+    delete fixedEditStartRef.current[key];
+    const raw = fixedCountDraft[key];
+
+    setFixedCountDraft((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
+    if (wasEditing && raw !== undefined && raw.trim() !== '') {
+      const parsed = Math.min(
+        10000,
+        Math.max(0, Number.parseInt(raw, 10) || 0)
+      );
+      onUpdateTaskCount(memberId, taskId, parsed, 0);
+    }
+  };
+
+  const handleFixedCountKeyDown = (
+    e: KeyboardEvent<HTMLInputElement>,
+    memberId: string,
+    taskId: string,
+    currentCount: number
+  ) => {
+    const key = completionKey(memberId, taskId);
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.currentTarget.blur();
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      const startCount = fixedEditStartRef.current[key];
+      delete fixedEditStartRef.current[key];
+      clearDraftAndError(key);
+      if (typeof startCount === 'number' && startCount !== currentCount) {
+        onUpdateTaskCount(memberId, taskId, startCount, 0);
+      }
+      e.currentTarget.blur();
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = Math.min(10000, currentCount + 1);
+      setFixedCountDraft((prev) => ({ ...prev, [key]: String(next) }));
+      onUpdateTaskCount(memberId, taskId, next, 0, { debounceMs: 1000 });
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = Math.max(0, currentCount - 1);
+      setFixedCountDraft((prev) => ({ ...prev, [key]: String(next) }));
+      onUpdateTaskCount(memberId, taskId, next, 0, { debounceMs: 1000 });
+    }
   };
 
   const handleVariableAdd = (
@@ -594,14 +707,15 @@ export function MarkCompletionView({
                                   <button
                                     type="button"
                                     disabled={count <= 0}
-                                    onClick={() =>
+                                    onClick={() => {
+                                      clearDraftAndError(key);
                                       onUpdateTaskCount(
                                         member.id,
                                         task.id,
                                         Math.max(0, count - 1),
                                         0
-                                      )
-                                    }
+                                      );
+                                    }}
                                     aria-label={`Decrease count for ${task.name}`}
                                     className="glass-button-secondary inline-flex h-10 w-10 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400"
                                   >
@@ -611,29 +725,59 @@ export function MarkCompletionView({
                                     />
                                   </button>
 
-                                  <span
-                                    aria-live="polite"
-                                    className={`min-w-[48px] px-2 text-center font-mono text-base font-bold tabular-nums ${
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    value={
+                                      fixedCountDraft[key] !== undefined
+                                        ? fixedCountDraft[key]
+                                        : String(count)
+                                    }
+                                    onFocus={(e) => {
+                                      fixedEditStartRef.current[key] = count;
+                                      e.currentTarget.select();
+                                    }}
+                                    onChange={(e) =>
+                                      handleFixedCountChange(
+                                        member.id,
+                                        task.id,
+                                        e.target.value
+                                      )
+                                    }
+                                    onBlur={() =>
+                                      handleFixedCountBlur(member.id, task.id)
+                                    }
+                                    onKeyDown={(e) =>
+                                      handleFixedCountKeyDown(
+                                        e,
+                                        member.id,
+                                        task.id,
+                                        count
+                                      )
+                                    }
+                                    aria-label={`Count for ${task.name} for ${member.name}`}
+                                    className={`h-10 w-16 rounded-lg border border-slate-200/80 bg-white/85 px-1.5 text-center font-mono text-base font-bold tabular-nums shadow-inner shadow-slate-900/[0.03] transition-all duration-150 hover:border-blue-300/80 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-white/15 dark:bg-slate-900/60 dark:hover:border-sky-400/45 dark:focus:border-sky-400 dark:focus:bg-slate-900/90 dark:focus:ring-sky-400/30 ${
                                       hasCount
                                         ? 'text-emerald-700 dark:text-emerald-300'
-                                        : 'text-slate-600 dark:text-slate-400'
+                                        : 'text-slate-700 dark:text-slate-300'
                                     }`}
-                                  >
-                                    {count}
-                                  </span>
+                                  />
 
                                   <button
                                     type="button"
-                                    onClick={() =>
+                                    disabled={count >= 10000}
+                                    onClick={() => {
+                                      clearDraftAndError(key);
                                       onUpdateTaskCount(
                                         member.id,
                                         task.id,
-                                        count + 1,
+                                        Math.min(10000, count + 1),
                                         0
-                                      )
-                                    }
+                                      );
+                                    }}
                                     aria-label={`Increase count for ${task.name} (+${task.points} pts)`}
-                                    className="inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                                    className="inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
                                   >
                                     <Plus
                                       className="h-4 w-4 shrink-0"
@@ -648,9 +792,10 @@ export function MarkCompletionView({
                                 {hasCount && (
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      onUpdateTaskCount(member.id, task.id, 0, 0)
-                                    }
+                                    onClick={() => {
+                                      clearDraftAndError(key);
+                                      onUpdateTaskCount(member.id, task.id, 0, 0);
+                                    }}
                                     title="Reset count to 0"
                                     aria-label={`Reset count for ${task.name} to 0`}
                                     className="glass-button-secondary inline-flex h-[48px] w-[44px] shrink-0 items-center justify-center rounded-xl text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-300 dark:hover:border-red-500/45 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:focus-visible:outline-sky-400"
