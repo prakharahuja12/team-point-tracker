@@ -641,7 +641,8 @@ export async function setTaskCompletionInDb(
   memberId: string,
   taskId: string,
   nextCount: number,
-  nextAwardedPoints = 0
+  nextAwardedPoints = 0,
+  hasExistingDoc?: boolean
 ): Promise<void> {
   const id = dbCompletionId(memberId, taskId);
   const path = `completions/${id}`;
@@ -662,25 +663,53 @@ export async function setTaskCompletionInDb(
       ? Math.min(1000000, Math.trunc(nextAwardedPoints))
       : 0;
 
+  const createPayload = {
+    id,
+    memberId,
+    taskId,
+    count: safeCount,
+    awardedPoints: safeAwarded,
+    publicVisible: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  const updatePayload = {
+    count: safeCount,
+    awardedPoints: safeAwarded,
+    updatedAt: serverTimestamp(),
+  };
+
   try {
-    const existingSnap = await getDoc(ref);
-    if (existingSnap.exists()) {
-      await updateDoc(ref, {
-        count: safeCount,
-        awardedPoints: safeAwarded,
-        updatedAt: serverTimestamp(),
-      });
+    if (hasExistingDoc === true) {
+      try {
+        await updateDoc(ref, updatePayload);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('not-found') || msg.includes('No document to update')) {
+          await setDoc(ref, createPayload);
+        } else {
+          throw err;
+        }
+      }
+    } else if (hasExistingDoc === false) {
+      try {
+        await setDoc(ref, createPayload);
+      } catch (err) {
+        // Fallback if a rapid previous click just created the document before snapshot arrived
+        try {
+          await updateDoc(ref, updatePayload);
+        } catch {
+          throw err;
+        }
+      }
     } else {
-      await setDoc(ref, {
-        id,
-        memberId,
-        taskId,
-        count: safeCount,
-        awardedPoints: safeAwarded,
-        publicVisible: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, updatePayload);
+      } else {
+        await setDoc(ref, createPayload);
+      }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);

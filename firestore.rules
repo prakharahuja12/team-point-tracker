@@ -232,7 +232,10 @@ service cloud.firestore {
     }
 
     match /completions/{completionId} {
-      allow get: if isValidId(completionId) && existing().publicVisible == true;
+      allow get: if isValidId(completionId) && (
+        isAdmin() ||
+        (resource != null && existing().publicVisible == true)
+      );
       allow list: if resource.data.publicVisible == true;
 
       allow create: if isVerifiedUser() &&

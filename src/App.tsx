@@ -385,8 +385,15 @@ export default function App() {
     nextCount: number,
     nextAwardedPoints = 0
   ) => {
+    const hasExistingDoc = (data.completions[memberId] ?? []).includes(taskId);
     void runAdminMutation(() =>
-      setTaskCompletionInDb(memberId, taskId, nextCount, nextAwardedPoints)
+      setTaskCompletionInDb(
+        memberId,
+        taskId,
+        nextCount,
+        nextAwardedPoints,
+        hasExistingDoc
+      )
     );
   };
 
