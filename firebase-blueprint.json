@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "Team": {
+      "title": "Team",
+      "description": "A mentor group team that groups members and aggregates points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the team."
+        },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "True for public scoreboard visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the team was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the team was last updated."
+        }
+      },
+      "required": ["id", "name", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "A member belonging to a specific team.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the member."
+        },
+        "teamId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID of the team this member belongs to."
+        },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "True for public scoreboard visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the member was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the member was last updated."
+        }
+      },
+      "required": ["id", "name", "teamId", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A task with either fixed points or mentor-decided varying points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the task."
+        },
+        "points": {
+          "type": "integer",
+          "description": "Fixed points value (>0 for fixed tasks, 0 for variable tasks)."
+        },
+        "pointsMode": {
+          "type": "string",
+          "enum": ["fixed", "variable"],
+          "description": "Whether points are fixed or decided by the mentor per completion."
+        },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "True for public scoreboard visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the task was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the task was last updated."
+        }
+      },
+      "required": ["id", "name", "points", "pointsMode", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "Completion": {
+      "title": "Completion",
+      "description": "A unique completion record linking one member to one task with awarded points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic ID formatted as <memberId>__<taskId>."
+        },
+        "memberId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the member who completed the task."
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the completed task."
+        },
+        "awardedPoints": {
+          "type": "integer",
+          "description": "Custom mentor-awarded points for variable tasks (0 for fixed tasks)."
+        },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "True for public scoreboard visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the completion was recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the completion was last updated."
+        }
+      },
+      "required": ["id", "memberId", "taskId", "awardedPoints", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted admin role assignment document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the mentor admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role value strictly set to admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was updated."
+        }
+      },
+      "required": ["uid", "role", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Publicly readable, admin-writable collection of mentor group teams."
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Publicly readable, admin-writable collection of team members."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Publicly readable, admin-writable collection of fixed and varying tasks."
+    },
+    "/completions/{completionId}": {
+      "schema": { "$ref": "#/entities/Completion" },
+      "description": "Publicly readable, admin-writable collection of once-per-member task completions."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Private admin role documents readable only by the owner or verified admins."
+    }
+  }
+}

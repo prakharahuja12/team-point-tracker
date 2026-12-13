@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
 import { isVariableTask } from '../storage';
 import { Task, TaskPointsMode, TrackerData } from '../types';
@@ -39,6 +39,7 @@ export function TasksView({
   const [editError, setEditError] = useState('');
 
   const [pendingDeleteTask, setPendingDeleteTask] = useState<Task | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleAddSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -109,6 +110,11 @@ export function TasksView({
     0
   );
   const variableTaskCount = data.tasks.filter(isVariableTask).length;
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredTasks = normalizedQuery
+    ? data.tasks.filter((t) => t.name.toLowerCase().includes(normalizedQuery))
+    : data.tasks;
 
   return (
     <div className="space-y-8 text-left">
@@ -233,27 +239,69 @@ export function TasksView({
 
       {/* Tasks Scoreboard Table */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-[#F2F5FA]">
-            {formatBi(LABELS.tasksSection.allTasks, showHindi)}
-          </h2>
-          <p className="font-mono text-sm text-[#8A97B2] tabular-nums">
-            {data.tasks.length} {data.tasks.length === 1 ? 'task' : 'tasks'}
-            <span className="mx-2" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-semibold text-[#C6F432]">
-              {fixedTasksPoints} {LABELS.actions.pts.en} fixed
-            </span>
-            {variableTaskCount > 0 && (
-              <>
-                <span className="mx-2" aria-hidden="true">
-                  ·
-                </span>
-                <span>{variableTaskCount} varying</span>
-              </>
-            )}
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-[#F2F5FA]">
+              {formatBi(LABELS.tasksSection.allTasks, showHindi)}
+            </h2>
+            <p className="mt-1 font-mono text-sm text-[#8A97B2] tabular-nums">
+              {normalizedQuery ? (
+                <>
+                  {filteredTasks.length} of {data.tasks.length}{' '}
+                  {data.tasks.length === 1 ? 'task' : 'tasks'}
+                </>
+              ) : (
+                <>
+                  {data.tasks.length} {data.tasks.length === 1 ? 'task' : 'tasks'}
+                </>
+              )}
+              <span className="mx-2" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-semibold text-[#C6F432]">
+                {fixedTasksPoints} {LABELS.actions.pts.en} fixed
+              </span>
+              {variableTaskCount > 0 && (
+                <>
+                  <span className="mx-2" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{variableTaskCount} varying</span>
+                </>
+              )}
+            </p>
+          </div>
+
+          {data.tasks.length > 0 && (
+            <div className="relative w-full sm:w-72 shrink-0">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A97B2]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  showHindi
+                    ? `${LABELS.tasksSection.searchTask.en} / ${LABELS.tasksSection.searchTask.hi}`
+                    : LABELS.tasksSection.searchTask.en
+                }
+                aria-label="Search tasks by name"
+                className="min-h-[42px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#111C33] pl-9 pr-9 text-sm text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear task search"
+                  className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:bg-[#182744] hover:text-[#F2F5FA] focus-visible:outline-2 focus-visible:outline-[#C6F432]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {data.tasks.length === 0 ? (
@@ -261,6 +309,20 @@ export function TasksView({
             <p className="text-base text-[#8A97B2]">
               {formatBi(LABELS.tasksSection.noTasks, showHindi)}
             </p>
+          </div>
+        ) : filteredTasks.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left">
+            <p className="text-base text-[#8A97B2]">
+              {formatBi(LABELS.tasksSection.noMatchingTasks, showHindi)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap"
+            >
+              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Clear Search</span>
+            </button>
           </div>
         ) : (
           <div className="overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33]">
@@ -282,7 +344,7 @@ export function TasksView({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1F2D4A]">
-                  {data.tasks.map((task) => {
+                  {filteredTasks.map((task) => {
                     const isEditing = isAdmin && editingTaskId === task.id;
                     const completedByCount = getCompletionCount(task.id);
                     const variable = isVariableTask(task);

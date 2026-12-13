@@ -1,40 +1,34 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { LogOut, Shield } from 'lucide-react';
+import { User } from 'firebase/auth';
 import { LABELS, formatBi } from '../labels';
-import { DEFAULT_ADMIN_PASSWORD } from '../storage';
 
 interface AdminAuthModalProps {
   open: boolean;
-  mode: 'login' | 'change';
-  currentPassword: string;
+  authUser: User | null;
+  isAdmin: boolean;
   showHindi: boolean;
-  onLoginSuccess: () => void;
-  onChangePassword: (newPassword: string) => void;
+  onGoogleSignIn: () => Promise<void>;
+  onSignOut: () => Promise<void>;
   onClose: () => void;
 }
 
 export function AdminAuthModal({
   open,
-  mode,
-  currentPassword,
+  authUser,
+  isAdmin,
   showHindi,
-  onLoginSuccess,
-  onChangePassword,
+  onGoogleSignIn,
+  onSignOut,
   onClose,
 }: AdminAuthModalProps) {
-  const [passwordInput, setPasswordInput] = useState('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    setPasswordInput('');
-    setConfirmPasswordInput('');
-    setShowPassword(false);
     setError('');
-    inputRef.current?.focus();
+    setBusy(false);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -43,33 +37,43 @@ export function AdminAuthModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, mode, onClose]);
+  }, [open, onClose]);
 
   if (!open) return null;
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = passwordInput.trim();
-
-    if (mode === 'login') {
-      if (cleaned !== currentPassword) {
-        setError('Incorrect password. Please try again.');
-        return;
+  const handleSignInClick = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await onGoogleSignIn();
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Google Sign-In failed.';
+      if (msg.includes('popup-closed-by-user')) {
+        setError('Sign-in window was closed before completing login.');
+      } else if (msg.includes('popup-blocked')) {
+        setError('Sign-in popup was blocked by your browser. Please allow popups and try again.');
+      } else {
+        setError(msg);
       }
-      onLoginSuccess();
-      return;
+    } finally {
+      setBusy(false);
     }
-
-    if (cleaned.length < 4) {
-      setError('Password must be at least 4 characters.');
-      return;
-    }
-    if (cleaned !== confirmPasswordInput.trim()) {
-      setError('Passwords do not match.');
-      return;
-    }
-    onChangePassword(cleaned);
   };
+
+  const handleSignOutClick = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await onSignOut();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not sign out.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isSignedInNonAdmin = authUser !== null && !isAdmin;
 
   return (
     <div
@@ -84,7 +88,7 @@ export function AdminAuthModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#8A97B2]">
-          <Lock className="h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
+          <Shield className="h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
           <span>{formatBi(LABELS.panel.adminPanel, showHindi)}</span>
         </div>
 
@@ -92,105 +96,78 @@ export function AdminAuthModal({
           id="admin-auth-modal-title"
           className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]"
         >
-          {mode === 'login'
-            ? formatBi(LABELS.panel.adminLogin, showHindi)
-            : formatBi(LABELS.panel.changePassword, showHindi)}
+          {formatBi(LABELS.panel.adminLogin, showHindi)}
         </h2>
 
-        <p className="mt-1.5 text-sm text-[#8A97B2]">
-          {mode === 'login'
-            ? currentPassword === DEFAULT_ADMIN_PASSWORD
-              ? `Enter the admin password to log in and stay signed in for editing tasks and marking completions. Default password: ${DEFAULT_ADMIN_PASSWORD}`
-              : 'Enter the admin password to unlock task editing and completion tracking.'
-            : 'Set a new password (at least 4 characters) for Admin Panel login on this browser.'}
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label
-              htmlFor="admin-password-input"
-              className="block text-sm font-medium text-[#8A97B2]"
-            >
-              {mode === 'login'
-                ? formatBi(LABELS.panel.enterPassword, showHindi)
-                : 'New Password'}
-            </label>
-            <div className="relative mt-1.5">
-              <input
-                ref={inputRef}
-                id="admin-password-input"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={passwordInput}
-                onChange={(e) => {
-                  setPasswordInput(e.target.value);
-                  if (error) setError('');
-                }}
-                placeholder={mode === 'login' ? 'Enter password' : 'At least 4 characters'}
-                className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-11 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/50 focus:border-[#C6F432] focus:outline-none"
-              />
+        {isSignedInNonAdmin ? (
+          <div className="mt-3 space-y-4">
+            <p className="text-sm leading-relaxed text-[#8A97B2]">
+              You are currently signed in as{' '}
+              <span className="font-semibold text-[#F2F5FA]">
+                {authUser.email}
+              </span>
+              , which does not have Admin Panel access. You can view live
+              standings in the read-only User Panel or sign out to switch to the
+              mentor admin account.
+            </p>
+            {error && (
+              <p className="text-sm text-[#F87171]" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-start">
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                disabled={busy}
+                onClick={handleSignOutClick}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap shrink-0"
               >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
+                <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Sign Out & Switch Account</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap shrink-0"
+              >
+                {LABELS.actions.cancel.en}
               </button>
             </div>
           </div>
-
-          {mode === 'change' && (
-            <div>
-              <label
-                htmlFor="admin-password-confirm"
-                className="block text-sm font-medium text-[#8A97B2]"
-              >
-                Confirm New Password
-              </label>
-              <input
-                id="admin-password-confirm"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                value={confirmPasswordInput}
-                onChange={(e) => {
-                  setConfirmPasswordInput(e.target.value);
-                  if (error) setError('');
-                }}
-                placeholder="Re-enter new password"
-                className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/50 focus:border-[#C6F432] focus:outline-none"
-              />
-            </div>
-          )}
-
-          {error && (
-            <p className="text-sm text-[#F87171]" role="alert">
-              {error}
+        ) : (
+          <div className="mt-3 space-y-5">
+            <p className="text-sm leading-relaxed text-[#8A97B2]">
+              Sign in with your verified mentor Google account to edit teams,
+              manage tasks, mark completions, and sync updates live across all
+              devices. You will stay logged in until you click Log Out.
             </p>
-          )}
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-start">
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
-            >
-              {mode === 'login'
-                ? LABELS.panel.login.en
-                : LABELS.actions.save.en}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
-            >
-              {LABELS.actions.cancel.en}
-            </button>
+            {error && (
+              <p className="text-sm text-[#F87171]" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-start">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleSignInClick}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] disabled:opacity-60 whitespace-nowrap shrink-0"
+              >
+                <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{busy ? 'Signing in...' : 'Sign in with Google'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+              >
+                {LABELS.actions.cancel.en}
+              </button>
+            </div>
           </div>
-        </form>
+        )}
       </div>
     </div>
   );

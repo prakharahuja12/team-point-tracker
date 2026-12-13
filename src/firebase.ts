@@ -1,0 +1,637 @@
+import { initializeApp } from 'firebase/app';
+import {
+  GoogleAuthProvider,
+  User,
+  getAuth,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocFromServer,
+  getFirestore,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import firebaseConfig from '../firebase-applet-config.json';
+import { createId, getSampleData } from './storage';
+import {
+  AwardedPointsMap,
+  CompletionsMap,
+  Member,
+  Task,
+  TaskPointsMode,
+  Team,
+  TrackerData,
+} from './types';
+
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'ahujaprakhar200@gmail.com';
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection(): Promise<void> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+void testConnection();
+
+export function dbCompletionId(memberId: string, taskId: string): string {
+  return `${memberId}__${taskId}`;
+}
+
+function sanitizeText(value: string, maxLen: number): string {
+  return value.trim().slice(0, maxLen);
+}
+
+export async function signInAdminWithGoogle(): Promise<User> {
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
+}
+
+export async function signOutAdmin(): Promise<void> {
+  await signOut(auth);
+}
+
+export async function checkIsUserAdmin(user: User | null): Promise<boolean> {
+  if (!user || !user.emailVerified) {
+    return false;
+  }
+  if (user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+    return true;
+  }
+  const path = `admins/${user.uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    return snap.exists() && snap.data()?.role === 'admin';
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export function subscribeToTrackerData(
+  onData: (data: TrackerData) => void,
+  onError: (err: Error) => void
+): () => void {
+  let teams: Team[] = [];
+  let members: Member[] = [];
+  let tasks: Task[] = [];
+  let rawCompletions: {
+    id: string;
+    memberId: string;
+    taskId: string;
+    awardedPoints: number;
+  }[] = [];
+
+  let loadedFlags = {
+    teams: false,
+    members: false,
+    tasks: false,
+    completions: false,
+  };
+
+  const emitIfReady = () => {
+    if (
+      !loadedFlags.teams ||
+      !loadedFlags.members ||
+      !loadedFlags.tasks ||
+      !loadedFlags.completions
+    ) {
+      return;
+    }
+
+    const teamIds = new Set(teams.map((t) => t.id));
+    const validMembers = members.filter((m) => teamIds.has(m.teamId));
+    const memberIds = new Set(validMembers.map((m) => m.id));
+    const taskIds = new Set(tasks.map((t) => t.id));
+
+    const completions: CompletionsMap = {};
+    const awardedPoints: AwardedPointsMap = {};
+
+    for (const comp of rawCompletions) {
+      if (!memberIds.has(comp.memberId) || !taskIds.has(comp.taskId)) continue;
+      if (!completions[comp.memberId]) {
+        completions[comp.memberId] = [];
+      }
+      if (!completions[comp.memberId].includes(comp.taskId)) {
+        completions[comp.memberId].push(comp.taskId);
+      }
+      if (comp.awardedPoints > 0) {
+        awardedPoints[`${comp.memberId}:${comp.taskId}`] = comp.awardedPoints;
+      }
+    }
+
+    onData({
+      teams,
+      members: validMembers,
+      tasks,
+      completions,
+      awardedPoints,
+    });
+  };
+
+  const teamsQuery = query(
+    collection(db, 'teams'),
+    where('publicVisible', '==', true),
+    limit(200)
+  );
+  const membersQuery = query(
+    collection(db, 'members'),
+    where('publicVisible', '==', true),
+    limit(500)
+  );
+  const tasksQuery = query(
+    collection(db, 'tasks'),
+    where('publicVisible', '==', true),
+    limit(200)
+  );
+  const completionsQuery = query(
+    collection(db, 'completions'),
+    where('publicVisible', '==', true),
+    limit(1000)
+  );
+
+  const handleListenerError = (error: unknown, path: string) => {
+    try {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } catch (wrapped) {
+      onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+    }
+  };
+
+  const unsubTeams = onSnapshot(
+    teamsQuery,
+    (snapshot) => {
+      teams = snapshot.docs
+        .map((d) => {
+          const v = d.data();
+          return {
+            id: typeof v.id === 'string' ? v.id : d.id,
+            name: typeof v.name === 'string' ? v.name : '',
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name));
+      loadedFlags.teams = true;
+      emitIfReady();
+    },
+    (error) => handleListenerError(error, 'teams')
+  );
+
+  const unsubMembers = onSnapshot(
+    membersQuery,
+    (snapshot) => {
+      members = snapshot.docs
+        .map((d) => {
+          const v = d.data();
+          return {
+            id: typeof v.id === 'string' ? v.id : d.id,
+            name: typeof v.name === 'string' ? v.name : '',
+            teamId: typeof v.teamId === 'string' ? v.teamId : '',
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name));
+      loadedFlags.members = true;
+      emitIfReady();
+    },
+    (error) => handleListenerError(error, 'members')
+  );
+
+  const unsubTasks = onSnapshot(
+    tasksQuery,
+    (snapshot) => {
+      tasks = snapshot.docs
+        .map((d) => {
+          const v = d.data();
+          const mode: TaskPointsMode =
+            v.pointsMode === 'variable' ? 'variable' : 'fixed';
+          return {
+            id: typeof v.id === 'string' ? v.id : d.id,
+            name: typeof v.name === 'string' ? v.name : '',
+            points: typeof v.points === 'number' ? v.points : 0,
+            pointsMode: mode,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name));
+      loadedFlags.tasks = true;
+      emitIfReady();
+    },
+    (error) => handleListenerError(error, 'tasks')
+  );
+
+  const unsubCompletions = onSnapshot(
+    completionsQuery,
+    (snapshot) => {
+      rawCompletions = snapshot.docs.map((d) => {
+        const v = d.data();
+        return {
+          id: typeof v.id === 'string' ? v.id : d.id,
+          memberId: typeof v.memberId === 'string' ? v.memberId : '',
+          taskId: typeof v.taskId === 'string' ? v.taskId : '',
+          awardedPoints:
+            typeof v.awardedPoints === 'number' ? v.awardedPoints : 0,
+        };
+      });
+      loadedFlags.completions = true;
+      emitIfReady();
+    },
+    (error) => handleListenerError(error, 'completions')
+  );
+
+  return () => {
+    unsubTeams();
+    unsubMembers();
+    unsubTasks();
+    unsubCompletions();
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Admin Write Operations
+// -----------------------------------------------------------------------------
+
+export async function addTeamInDb(name: string): Promise<void> {
+  const id = createId('team');
+  const safeName = sanitizeText(name, 80);
+  const path = `teams/${id}`;
+  try {
+    await setDoc(doc(db, 'teams', id), {
+      id,
+      name: safeName,
+      publicVisible: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteTeamInDb(
+  teamId: string,
+  data: TrackerData
+): Promise<void> {
+  const path = `teams/${teamId}`;
+  try {
+    const batch = writeBatch(db);
+    const removedMembers = data.members.filter((m) => m.teamId === teamId);
+    for (const member of removedMembers) {
+      const taskIds = data.completions[member.id] ?? [];
+      for (const taskId of taskIds) {
+        batch.delete(doc(db, 'completions', dbCompletionId(member.id, taskId)));
+      }
+      batch.delete(doc(db, 'members', member.id));
+    }
+    batch.delete(doc(db, 'teams', teamId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function addMemberInDb(
+  name: string,
+  teamId: string
+): Promise<void> {
+  const id = createId('mem');
+  const safeName = sanitizeText(name, 80);
+  const path = `members/${id}`;
+  try {
+    await setDoc(doc(db, 'members', id), {
+      id,
+      name: safeName,
+      teamId,
+      publicVisible: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function editMemberInDb(
+  memberId: string,
+  name: string,
+  teamId: string
+): Promise<void> {
+  const safeName = sanitizeText(name, 80);
+  const path = `members/${memberId}`;
+  try {
+    await updateDoc(doc(db, 'members', memberId), {
+      name: safeName,
+      teamId,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteMemberInDb(
+  memberId: string,
+  data: TrackerData
+): Promise<void> {
+  const path = `members/${memberId}`;
+  try {
+    const batch = writeBatch(db);
+    const taskIds = data.completions[memberId] ?? [];
+    for (const taskId of taskIds) {
+      batch.delete(doc(db, 'completions', dbCompletionId(memberId, taskId)));
+    }
+    batch.delete(doc(db, 'members', memberId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function addTaskInDb(
+  name: string,
+  points: number,
+  pointsMode: TaskPointsMode
+): Promise<void> {
+  const id = createId('task');
+  const safeName = sanitizeText(name, 120);
+  const safePoints =
+    pointsMode === 'variable' ? 0 : Math.min(100000, Math.max(1, Math.trunc(points)));
+  const path = `tasks/${id}`;
+  try {
+    await setDoc(doc(db, 'tasks', id), {
+      id,
+      name: safeName,
+      points: safePoints,
+      pointsMode,
+      publicVisible: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function editTaskInDb(
+  taskId: string,
+  name: string,
+  points: number,
+  pointsMode: TaskPointsMode
+): Promise<void> {
+  const safeName = sanitizeText(name, 120);
+  const safePoints =
+    pointsMode === 'variable' ? 0 : Math.min(100000, Math.max(1, Math.trunc(points)));
+  const path = `tasks/${taskId}`;
+  try {
+    await updateDoc(doc(db, 'tasks', taskId), {
+      name: safeName,
+      points: safePoints,
+      pointsMode,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteTaskInDb(
+  taskId: string,
+  data: TrackerData
+): Promise<void> {
+  const path = `tasks/${taskId}`;
+  try {
+    const batch = writeBatch(db);
+    for (const [memberId, taskIds] of Object.entries(data.completions)) {
+      if (taskIds.includes(taskId)) {
+        batch.delete(doc(db, 'completions', dbCompletionId(memberId, taskId)));
+      }
+    }
+    batch.delete(doc(db, 'tasks', taskId));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function markCompletedInDb(
+  memberId: string,
+  taskId: string,
+  customPoints?: number
+): Promise<void> {
+  const id = dbCompletionId(memberId, taskId);
+  const safeAwarded =
+    typeof customPoints === 'number' && customPoints > 0
+      ? Math.min(100000, Math.trunc(customPoints))
+      : 0;
+  const path = `completions/${id}`;
+  try {
+    await setDoc(doc(db, 'completions', id), {
+      id,
+      memberId,
+      taskId,
+      awardedPoints: safeAwarded,
+      publicVisible: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function undoCompletedInDb(
+  memberId: string,
+  taskId: string
+): Promise<void> {
+  const id = dbCompletionId(memberId, taskId);
+  const path = `completions/${id}`;
+  try {
+    await deleteDoc(doc(db, 'completions', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function resetAllInDb(data: TrackerData): Promise<void> {
+  const refs: ReturnType<typeof doc>[] = [];
+  for (const [memberId, taskIds] of Object.entries(data.completions)) {
+    for (const taskId of taskIds) {
+      refs.push(doc(db, 'completions', dbCompletionId(memberId, taskId)));
+    }
+  }
+  for (const member of data.members) {
+    refs.push(doc(db, 'members', member.id));
+  }
+  for (const task of data.tasks) {
+    refs.push(doc(db, 'tasks', task.id));
+  }
+  for (const team of data.teams) {
+    refs.push(doc(db, 'teams', team.id));
+  }
+
+  try {
+    const CHUNK_SIZE = 400;
+    for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+      const batch = writeBatch(db);
+      for (const ref of refs.slice(i, i + CHUNK_SIZE)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'reset-all');
+  }
+}
+
+export async function loadSampleDataInDb(): Promise<void> {
+  const sample = getSampleData();
+  const teamIdMap = new Map<string, string>();
+  const memberIdMap = new Map<string, string>();
+  const taskIdMap = new Map<string, string>();
+
+  for (const team of sample.teams) {
+    teamIdMap.set(team.id, createId('team'));
+  }
+  for (const member of sample.members) {
+    memberIdMap.set(member.id, createId('mem'));
+  }
+  for (const task of sample.tasks) {
+    taskIdMap.set(task.id, createId('task'));
+  }
+
+  try {
+    // Batch 1: Parent teams and tasks
+    const batch1 = writeBatch(db);
+    for (const team of sample.teams) {
+      const id = teamIdMap.get(team.id)!;
+      batch1.set(doc(db, 'teams', id), {
+        id,
+        name: team.name,
+        publicVisible: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    for (const task of sample.tasks) {
+      const id = taskIdMap.get(task.id)!;
+      batch1.set(doc(db, 'tasks', id), {
+        id,
+        name: task.name,
+        points: task.points,
+        pointsMode: task.pointsMode ?? 'fixed',
+        publicVisible: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch1.commit();
+
+    // Batch 2: Members and completions referencing committed teams & tasks
+    const batch2 = writeBatch(db);
+    for (const member of sample.members) {
+      const id = memberIdMap.get(member.id)!;
+      const mappedTeamId = teamIdMap.get(member.teamId)!;
+      batch2.set(doc(db, 'members', id), {
+        id,
+        name: member.name,
+        teamId: mappedTeamId,
+        publicVisible: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    for (const [oldMemberId, oldTaskIds] of Object.entries(sample.completions)) {
+      const mappedMemberId = memberIdMap.get(oldMemberId);
+      if (!mappedMemberId) continue;
+      for (const oldTaskId of oldTaskIds) {
+        const mappedTaskId = taskIdMap.get(oldTaskId);
+        if (!mappedTaskId) continue;
+        const compId = dbCompletionId(mappedMemberId, mappedTaskId);
+        const customPts =
+          sample.awardedPoints?.[`${oldMemberId}:${oldTaskId}`] ?? 0;
+        batch2.set(doc(db, 'completions', compId), {
+          id: compId,
+          memberId: mappedMemberId,
+          taskId: mappedTaskId,
+          awardedPoints: customPts,
+          publicVisible: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch2.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'load-sample');
+  }
+}

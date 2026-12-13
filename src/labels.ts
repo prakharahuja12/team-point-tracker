@@ -42,6 +42,8 @@ export const LABELS = {
     variableShort: { en: 'Varies (Mentor decides)', hi: 'मेंटर तय करें' },
     allTasks: { en: 'All Tasks', hi: 'सभी कार्य' },
     noTasks: { en: 'No tasks added yet. Add your first task above.', hi: 'अभी कोई कार्य नहीं जोड़ा गया है।' },
+    searchTask: { en: 'Search tasks...', hi: 'कार्य खोजें...' },
+    noMatchingTasks: { en: 'No tasks match your search.', hi: 'आपकी खोज से कोई कार्य मेल नहीं खाया।' },
   },
   completionSection: {
     heading: { en: 'Mark Task Completion', hi: 'कार्य पूर्ण चिह्नित करें' },
@@ -91,8 +93,8 @@ export const LABELS = {
   },
   footer: {
     savedLocally: {
-      en: 'All changes are saved automatically in this browser.',
-      hi: 'सभी बदलाव इस ब्राउज़र में अपने आप सहेजे जाते हैं।',
+      en: 'Synced live across all devices via cloud database.',
+      hi: 'सभी डिवाइस पर क्लाउड डेटाबेस के ज़रिए लाइव सिंक किया गया।',
     },
   },
   panel: {
