@@ -1,4 +1,5 @@
-import { PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { MouseEvent, PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   Award,
@@ -202,6 +203,7 @@ export default function App() {
     }
   });
 
+  const themeFallbackTimerRef = useRef<number | null>(null);
   const hoverNavTimerRef = useRef<number | null>(null);
   const persistedDataRef = useRef<TrackerData>(getEmptyData());
   const pendingWritesRef = useRef<Record<string, PendingCountWrite>>({});
@@ -245,23 +247,100 @@ export default function App() {
       if (hoverNavTimerRef.current !== null) {
         window.clearTimeout(hoverNavTimerRef.current);
       }
+      if (themeFallbackTimerRef.current !== null) {
+        window.clearTimeout(themeFallbackTimerRef.current);
+      }
       clearAllPendingWrites();
     };
   }, []);
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    root.classList.toggle('dark', theme === 'dark');
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        theme === 'dark' ? '#070D1A' : '#2563EB'
+      );
     }
+
     try {
       localStorage.setItem('tpt_theme', theme);
     } catch {
       // Ignore storage write errors in restricted browsing modes
     }
   }, [theme]);
+
+  const handleToggleTheme = (e: MouseEvent<HTMLButtonElement>) => {
+    const nextTheme: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+    const root = document.documentElement;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => {
+        ready: Promise<void>;
+        finished: Promise<void>;
+      };
+    };
+
+    if (typeof doc.startViewTransition === 'function') {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX || rect.left + rect.width / 2;
+      const y = e.clientY || rect.top + rect.height / 2;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      const transition = doc.startViewTransition(() => {
+        flushSync(() => {
+          setTheme(nextTheme);
+        });
+        root.classList.toggle('dark', nextTheme === 'dark');
+      });
+
+      transition.ready
+        .then(() => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 520,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+        })
+        .catch(() => {
+          // Ignore aborted view transitions on rapid clicks
+        });
+      return;
+    }
+
+    // Smooth fallback transition for browsers without View Transitions API
+    root.classList.add('theme-transitioning');
+    setTheme(nextTheme);
+    if (themeFallbackTimerRef.current !== null) {
+      window.clearTimeout(themeFallbackTimerRef.current);
+    }
+    themeFallbackTimerRef.current = window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+      themeFallbackTimerRef.current = null;
+    }, 460);
+  };
 
   useEffect(() => {
     if (!statusNotice) return;
@@ -680,10 +759,14 @@ export default function App() {
 
   return (
     <div className="relative flex min-h-screen flex-col text-slate-900 dark:text-slate-100">
-      {/* GPU-friendly Fixed Backdrop Layer */}
+      {/* GPU-friendly Fixed Backdrop Layers (smooth cross-fade on fallback) */}
       <div
         aria-hidden="true"
-        className="app-backdrop pointer-events-none fixed inset-0 -z-20"
+        className="app-backdrop-light pointer-events-none fixed inset-0 -z-20"
+      />
+      <div
+        aria-hidden="true"
+        className="app-backdrop-dark pointer-events-none fixed inset-0 -z-20 opacity-0 dark:opacity-100"
       />
 
       {/* Subtle Ambient Floating Glass Light Orbs */}
@@ -769,65 +852,62 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 text-left sm:px-6 sm:pt-8 lg:pb-8">
         {/* Workspace Utility Row */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-            <span
-              className={`font-semibold ${
-                isAdmin
-                  ? 'text-blue-700 dark:text-sky-300'
-                  : 'text-slate-900 dark:text-slate-100'
-              }`}
-            >
-              {isAdmin
-                ? formatBi(LABELS.panel.adminLoggedIn, showHindi)
-                : formatBi(LABELS.panel.userPanel, showHindi)}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {isAdmin
-                ? authUser?.email || 'Edit teams, tasks, and mark completions'
-                : 'Live standings, tasks, and team rosters (read-only)'}
-            </span>
-            {statusNotice && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="animate-panel-reveal font-semibold text-emerald-700 dark:text-emerald-400">
-                  {statusNotice}
-                </span>
-              </>
-            )}
-          </div>
+          {(isAdmin || statusNotice) && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+              {isAdmin && (
+                <>
+                  <span className="font-semibold text-blue-700 dark:text-sky-300">
+                    {formatBi(LABELS.panel.adminLoggedIn, showHindi)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {authUser?.email || 'Edit teams, tasks, and mark completions'}
+                  </span>
+                </>
+              )}
+              {statusNotice && (
+                <>
+                  {isAdmin && <span aria-hidden="true">·</span>}
+                  <span className="animate-panel-reveal font-semibold text-emerald-700 dark:text-emerald-400">
+                    {statusNotice}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-              }
+              onClick={handleToggleTheme}
               aria-pressed={theme === 'dark'}
               aria-label={
                 theme === 'dark'
                   ? 'Switch to light mode'
                   : 'Switch to dark mode'
               }
-              className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400"
+              className="glass-button-secondary group inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400"
             >
-              {theme === 'dark' ? (
-                <>
-                  <Sun
-                    className="h-4 w-4 shrink-0 text-amber-400 transition-transform duration-200"
-                    aria-hidden="true"
-                  />
-                  <span>Light Mode</span>
-                </>
-              ) : (
-                <>
-                  <Moon
-                    className="h-4 w-4 shrink-0 text-blue-600 transition-transform duration-200"
-                    aria-hidden="true"
-                  />
-                  <span>Dark Mode</span>
-                </>
-              )}
+              <span
+                className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center"
+                aria-hidden="true"
+              >
+                <Sun
+                  className={`absolute h-4 w-4 text-amber-400 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    theme === 'dark'
+                      ? 'rotate-0 scale-100 opacity-100 group-hover:rotate-12'
+                      : '-rotate-90 scale-0 opacity-0'
+                  }`}
+                />
+                <Moon
+                  className={`absolute h-4 w-4 text-blue-600 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    theme === 'dark'
+                      ? 'rotate-90 scale-0 opacity-0'
+                      : 'rotate-0 scale-100 opacity-100 group-hover:-rotate-12'
+                  }`}
+                />
+              </span>
+              <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
             </button>
 
             {isAdmin && (
