@@ -1,0 +1,66 @@
+export type TabId =
+  | 'teams'
+  | 'tasks'
+  | 'completion'
+  | 'member-leaderboard'
+  | 'team-leaderboard';
+
+export type PanelMode = 'admin' | 'user';
+
+export type TaskPointsMode = 'fixed' | 'variable';
+
+export interface Team {
+  id: string;
+  name: string;
+}
+
+export interface Member {
+  id: string;
+  name: string;
+  teamId: string;
+}
+
+export interface Task {
+  id: string;
+  name: string;
+  points: number;
+  pointsMode?: TaskPointsMode;
+}
+
+/**
+ * Maps each memberId to a deduplicated list of completed taskIds.
+ * Enforces that each member can complete any task at most once.
+ */
+export type CompletionsMap = Record<string, string[]>;
+
+/**
+ * Maps `${memberId}:${taskId}` to exact points awarded by the mentor
+ * for variable-points tasks.
+ */
+export type AwardedPointsMap = Record<string, number>;
+
+export interface TrackerData {
+  teams: Team[];
+  members: Member[];
+  tasks: Task[];
+  completions: CompletionsMap;
+  awardedPoints?: AwardedPointsMap;
+}
+
+export interface MemberLeaderboardRow {
+  rank: number;
+  memberId: string;
+  name: string;
+  teamId: string;
+  teamName: string;
+  completedCount: number;
+  totalPoints: number;
+}
+
+export interface TeamLeaderboardRow {
+  rank: number;
+  teamId: string;
+  teamName: string;
+  memberCount: number;
+  totalPoints: number;
+}

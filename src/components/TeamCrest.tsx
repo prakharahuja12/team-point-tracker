@@ -1,0 +1,40 @@
+interface TeamCrestProps {
+  name: string;
+  highlighted?: boolean;
+  size?: 'sm' | 'md';
+}
+
+function getInitials(name: string): string {
+  const cleaned = name
+    .replace(/^team\s+/i, '')
+    .trim();
+  const source = cleaned || name.trim();
+  const words = source.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase() || 'TM';
+}
+
+export function TeamCrest({
+  name,
+  highlighted = false,
+  size = 'md',
+}: TeamCrestProps) {
+  const initials = getInitials(name);
+  const sizeClass =
+    size === 'sm' ? 'h-8 w-8 text-sm' : 'h-10 w-10 text-base';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center rounded-[8px] border font-[var(--font-display)] font-bold tracking-wider ${sizeClass} ${
+        highlighted
+          ? 'border-[#C6F432] bg-[#0B1426] text-[#C6F432]'
+          : 'border-[#1F2D4A] bg-[#0B1426] text-[#F2F5FA]'
+      }`}
+    >
+      {initials}
+    </span>
+  );
+}

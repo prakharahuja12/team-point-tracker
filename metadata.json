@@ -1,0 +1,6 @@
+{
+  "name": "Team Points Tracker",
+  "description": "A simple, mobile-friendly team and member points tracker for mentor groups with instant leaderboards and optional Hindi labels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
