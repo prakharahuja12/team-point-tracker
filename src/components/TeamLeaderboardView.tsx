@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { FileDown, Trophy } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { exportTeamLeaderboardPdf } from '../pdfExport';
 import { TabId, TeamLeaderboardRow } from '../types';
 import { TeamCrest } from './TeamCrest';
 
@@ -17,12 +17,25 @@ export function TeamLeaderboardView({
   isAdmin,
   onNavigateTab,
 }: TeamLeaderboardViewProps) {
+  const [exportingPdf, setExportingPdf] = useState(false);
+
   const totalTeamPoints = rows.reduce((sum, r) => sum + r.totalPoints, 0);
   const topTeamScore = rows.length > 0 ? Math.max(rows[0].totalPoints, 1) : 1;
   const leader = rows.length > 0 && rows[0].totalPoints > 0 ? rows[0] : null;
   const runnerUp = rows.length > 1 ? rows[1] : null;
   const leadMargin =
     leader && runnerUp ? leader.totalPoints - runnerUp.totalPoints : null;
+
+  const handleExportPdf = async () => {
+    if (exportingPdf || rows.length === 0) return;
+    setExportingPdf(true);
+    try {
+      const { exportTeamLeaderboardPdf } = await import('../pdfExport');
+      exportTeamLeaderboardPdf(rows);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   return (
     <div className="space-y-6 text-left">
@@ -52,15 +65,19 @@ export function TeamLeaderboardView({
           </p>
           <button
             type="button"
-            disabled={rows.length === 0}
-            onClick={() => exportTeamLeaderboardPdf(rows)}
+            disabled={rows.length === 0 || exportingPdf}
+            onClick={handleExportPdf}
             className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 transition-all duration-150 hover:border-blue-300 hover:text-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-100 dark:hover:border-sky-400/50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400 whitespace-nowrap shrink-0"
           >
             <FileDown
               className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
               aria-hidden="true"
             />
-            <span>{formatBi(LABELS.actions.exportPdf, showHindi)}</span>
+            <span>
+              {exportingPdf
+                ? 'Exporting...'
+                : formatBi(LABELS.actions.exportPdf, showHindi)}
+            </span>
           </button>
         </div>
       </div>

@@ -1,0 +1,17 @@
+{
+  "name": "Pookie Tracker",
+  "short_name": "Pookie Tracker",
+  "description": "Mobile-friendly team and member points tracker with live leaderboards, task counting, and instant PDF exports.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EEF3FA",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

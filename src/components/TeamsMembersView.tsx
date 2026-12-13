@@ -4,6 +4,7 @@ import {
   GraduationCap,
   Pencil,
   Plus,
+  Search,
   Trash2,
   UserPlus,
   Users,
@@ -19,18 +20,22 @@ interface TeamsMembersViewProps {
   data: TrackerData;
   showHindi: boolean;
   isAdmin: boolean;
-  onAddTeam: (name: string, mentorName?: string) => void;
-  onEditTeamName: (teamId: string, name: string) => void;
+  onAddTeam: (name: string, mentorName?: string) => Promise<void> | void;
+  onEditTeamName: (teamId: string, name: string) => Promise<void> | void;
   onUpdateTeamMentor: (
     teamId: string,
     mentorName: string,
     mentorNote: string
-  ) => void;
-  onDeleteTeam: (teamId: string) => void;
-  onAddMember: (name: string, teamId: string) => void;
-  onEditMember: (memberId: string, name: string, teamId: string) => void;
-  onDeleteMember: (memberId: string) => void;
-  onLoadSample: () => void;
+  ) => Promise<void> | void;
+  onDeleteTeam: (teamId: string) => Promise<void> | void;
+  onAddMember: (name: string, teamId: string) => Promise<void> | void;
+  onEditMember: (
+    memberId: string,
+    name: string,
+    teamId: string
+  ) => Promise<void> | void;
+  onDeleteMember: (memberId: string) => Promise<void> | void;
+  onLoadSample: () => Promise<void> | void;
 }
 
 export function TeamsMembersView({
@@ -49,10 +54,14 @@ export function TeamsMembersView({
   const [teamName, setTeamName] = useState('');
   const [teamMentorName, setTeamMentorName] = useState('');
   const [teamError, setTeamError] = useState('');
+  const [submittingTeam, setSubmittingTeam] = useState(false);
 
   const [memberName, setMemberName] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState('');
   const [memberError, setMemberError] = useState('');
+  const [submittingMember, setSubmittingMember] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(false);
+  const [rosterSearch, setRosterSearch] = useState('');
 
   const [teamActiveTab, setTeamActiveTab] = useState<
     Record<string, 'members' | 'mentor'>
@@ -80,11 +89,16 @@ export function TeamsMembersView({
       ? selectedTeamId
       : (data.teams[0]?.id ?? '');
 
-  const handleTeamSubmit = (e: FormEvent) => {
+  const handleTeamSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submittingTeam) return;
     const trimmed = teamName.trim();
     if (!trimmed) {
       setTeamError('Please enter a team name.');
+      return;
+    }
+    if (trimmed.length > 80) {
+      setTeamError('Team name must be 80 characters or fewer.');
       return;
     }
     const duplicate = data.teams.some(
@@ -94,10 +108,15 @@ export function TeamsMembersView({
       setTeamError('A team with this name already exists.');
       return;
     }
-    onAddTeam(trimmed, teamMentorName.trim());
-    setTeamName('');
-    setTeamMentorName('');
-    setTeamError('');
+    setSubmittingTeam(true);
+    try {
+      await onAddTeam(trimmed, teamMentorName.trim());
+      setTeamName('');
+      setTeamMentorName('');
+      setTeamError('');
+    } finally {
+      setSubmittingTeam(false);
+    }
   };
 
   const startEditingTeam = (team: Team) => {
@@ -140,8 +159,9 @@ export function TeamsMembersView({
     setEditingMentorTeamId(null);
   };
 
-  const handleMemberSubmit = (e: FormEvent) => {
+  const handleMemberSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submittingMember) return;
     const trimmed = memberName.trim();
     if (!effectiveTeamId) {
       setMemberError('Please add a team first.');
@@ -151,9 +171,27 @@ export function TeamsMembersView({
       setMemberError('Please enter a member name.');
       return;
     }
-    onAddMember(trimmed, effectiveTeamId);
-    setMemberName('');
-    setMemberError('');
+    if (trimmed.length > 80) {
+      setMemberError('Member name must be 80 characters or fewer.');
+      return;
+    }
+    const duplicate = data.members.some(
+      (m) =>
+        m.teamId === effectiveTeamId &&
+        m.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setMemberError('A member with this name is already in that team.');
+      return;
+    }
+    setSubmittingMember(true);
+    try {
+      await onAddMember(trimmed, effectiveTeamId);
+      setMemberName('');
+      setMemberError('');
+    } finally {
+      setSubmittingMember(false);
+    }
   };
 
   const startEditingMember = (member: Member) => {
@@ -169,8 +207,22 @@ export function TeamsMembersView({
       setEditError('Member name cannot be empty.');
       return;
     }
+    if (trimmed.length > 80) {
+      setEditError('Member name must be 80 characters or fewer.');
+      return;
+    }
     if (!editTeamId) {
       setEditError('Please select a team.');
+      return;
+    }
+    const duplicate = data.members.some(
+      (m) =>
+        m.id !== memberId &&
+        m.teamId === editTeamId &&
+        m.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setEditError('A member with this name is already in that team.');
       return;
     }
     onEditMember(memberId, trimmed, editTeamId);
@@ -182,6 +234,33 @@ export function TeamsMembersView({
     setEditingMemberId(null);
     setEditError('');
   };
+
+  const handleLoadSampleClick = async () => {
+    if (loadingSample) return;
+    setLoadingSample(true);
+    try {
+      await onLoadSample();
+    } finally {
+      setLoadingSample(false);
+    }
+  };
+
+  const normalizedRosterQuery = rosterSearch.trim().toLowerCase();
+  const filteredTeams = normalizedRosterQuery
+    ? data.teams.filter((team) => {
+        if (
+          team.name.toLowerCase().includes(normalizedRosterQuery) ||
+          (team.mentorName ?? '').toLowerCase().includes(normalizedRosterQuery)
+        ) {
+          return true;
+        }
+        return data.members.some(
+          (m) =>
+            m.teamId === team.id &&
+            m.name.toLowerCase().includes(normalizedRosterQuery)
+        );
+      })
+    : data.teams;
 
   return (
     <div className="space-y-8 text-left">
@@ -205,6 +284,7 @@ export function TeamsMembersView({
                   <input
                     id="new-team-name"
                     type="text"
+                    maxLength={80}
                     value={teamName}
                     onChange={(e) => {
                       setTeamName(e.target.value);
@@ -224,6 +304,7 @@ export function TeamsMembersView({
                   <input
                     id="new-team-mentor"
                     type="text"
+                    maxLength={80}
                     value={teamMentorName}
                     onChange={(e) => setTeamMentorName(e.target.value)}
                     placeholder={LABELS.teamsSection.mentorPlaceholder.en}
@@ -238,10 +319,11 @@ export function TeamsMembersView({
               )}
               <button
                 type="submit"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
+                disabled={submittingTeam}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{LABELS.teamsSection.addTeam.en}</span>
+                <span>{submittingTeam ? 'Adding...' : LABELS.teamsSection.addTeam.en}</span>
               </button>
             </form>
           </section>
@@ -268,6 +350,7 @@ export function TeamsMembersView({
                     <input
                       id="new-member-name"
                       type="text"
+                      maxLength={80}
                       value={memberName}
                       onChange={(e) => {
                         setMemberName(e.target.value);
@@ -305,10 +388,11 @@ export function TeamsMembersView({
                 )}
                 <button
                   type="submit"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
+                  disabled={submittingMember}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
                 >
                   <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{LABELS.membersSection.addMember.en}</span>
+                  <span>{submittingMember ? 'Adding...' : LABELS.membersSection.addMember.en}</span>
                 </button>
               </form>
             )}
@@ -318,39 +402,94 @@ export function TeamsMembersView({
 
       {/* Teams & Members Roster */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
-            {formatBi(LABELS.tabs.teams, showHindi)}
-          </h2>
-          <p className="font-mono text-sm text-slate-600 tabular-nums dark:text-slate-400">
-            {data.teams.length} {data.teams.length === 1 ? 'team' : 'teams'}
-            <span className="mx-2" aria-hidden="true">
-              ·
-            </span>
-            {data.members.length} {data.members.length === 1 ? 'member' : 'members'}
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
+              {formatBi(LABELS.tabs.teams, showHindi)}
+            </h2>
+            <p className="mt-1 font-mono text-sm text-slate-600 tabular-nums dark:text-slate-400">
+              {data.teams.length} {data.teams.length === 1 ? 'team' : 'teams'}
+              <span className="mx-2" aria-hidden="true">
+                ·
+              </span>
+              {data.members.length} {data.members.length === 1 ? 'member' : 'members'}
+            </p>
+          </div>
+
+          {data.teams.length > 0 && (
+            <div className="relative w-full sm:w-72 shrink-0">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={rosterSearch}
+                onChange={(e) => setRosterSearch(e.target.value)}
+                placeholder="Search teams, mentors, members..."
+                aria-label="Search roster"
+                className="glass-input min-h-[44px] w-full rounded-xl pl-9 pr-9 text-base backdrop-blur-md sm:min-h-[42px] sm:text-sm"
+              />
+              {rosterSearch && (
+                <button
+                  type="button"
+                  onClick={() => setRosterSearch('')}
+                  aria-label="Clear roster search"
+                  className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100 dark:focus-visible:outline-sky-400"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {data.teams.length === 0 ? (
           <div className="glass-panel rounded-2xl p-6 text-left">
             <p className="text-base text-slate-600 dark:text-slate-400">
-              {formatBi(LABELS.teamsSection.noTeams, showHindi)}
+              {isAdmin
+                ? formatBi(LABELS.teamsSection.noTeams, showHindi)
+                : 'No teams yet. Check back once your mentor sets up the roster.'}
             </p>
             {isAdmin && (
               <button
                 type="button"
-                onClick={onLoadSample}
-                className="glass-button-secondary mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                disabled={loadingSample}
+                onClick={handleLoadSampleClick}
+                className="glass-button-secondary mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
               >
-                {LABELS.actions.loadSample.en}
+                {loadingSample ? 'Loading...' : LABELS.actions.loadSample.en}
               </button>
             )}
           </div>
+        ) : filteredTeams.length === 0 ? (
+          <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5 text-left sm:p-6">
+            <p className="text-base text-slate-600 dark:text-slate-400">
+              No teams or members match your search.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRosterSearch('')}
+              className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium whitespace-nowrap"
+            >
+              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Clear Search</span>
+            </button>
+          </div>
         ) : (
           <div className="space-y-5">
-            {data.teams.map((team) => {
-              const teamMembers = data.members.filter((m) => m.teamId === team.id);
-              const teamPoints = teamMembers.reduce(
+            {filteredTeams.map((team) => {
+              const allTeamMembers = data.members.filter((m) => m.teamId === team.id);
+              const teamMatchesDirect =
+                !normalizedRosterQuery ||
+                team.name.toLowerCase().includes(normalizedRosterQuery) ||
+                (team.mentorName ?? '').toLowerCase().includes(normalizedRosterQuery);
+              const teamMembers = teamMatchesDirect
+                ? allTeamMembers
+                : allTeamMembers.filter((m) =>
+                    m.name.toLowerCase().includes(normalizedRosterQuery)
+                  );
+              const teamPoints = allTeamMembers.reduce(
                 (sum, m) =>
                   sum +
                   getMemberPoints(
@@ -385,6 +524,7 @@ export function TeamsMembersView({
                             />
                             <input
                               type="text"
+                              maxLength={80}
                               autoFocus
                               value={editTeamName}
                               onChange={(e) => {
@@ -554,6 +694,7 @@ export function TeamsMembersView({
                                 <input
                                   id={`edit-mentor-name-${team.id}`}
                                   type="text"
+                                  maxLength={80}
                                   value={editMentorName}
                                   onChange={(e) => setEditMentorName(e.target.value)}
                                   placeholder={LABELS.teamsSection.mentorPlaceholder.en}
@@ -570,6 +711,7 @@ export function TeamsMembersView({
                                 <input
                                   id={`edit-mentor-note-${team.id}`}
                                   type="text"
+                                  maxLength={240}
                                   value={editMentorNote}
                                   onChange={(e) => setEditMentorNote(e.target.value)}
                                   placeholder={
@@ -688,6 +830,7 @@ export function TeamsMembersView({
                                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <input
                                       type="text"
+                                      maxLength={80}
                                       value={editName}
                                       onChange={(e) => {
                                         setEditName(e.target.value);

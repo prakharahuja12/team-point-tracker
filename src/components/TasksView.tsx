@@ -23,14 +23,18 @@ interface TasksViewProps {
   data: TrackerData;
   showHindi: boolean;
   isAdmin: boolean;
-  onAddTask: (name: string, points: number, pointsMode: TaskPointsMode) => void;
+  onAddTask: (
+    name: string,
+    points: number,
+    pointsMode: TaskPointsMode
+  ) => Promise<void> | void;
   onEditTask: (
     taskId: string,
     name: string,
     points: number,
     pointsMode: TaskPointsMode
-  ) => void;
-  onDeleteTask: (taskId: string) => void;
+  ) => Promise<void> | void;
+  onDeleteTask: (taskId: string) => Promise<void> | void;
 }
 
 export function TasksView({
@@ -45,6 +49,7 @@ export function TasksView({
   const [pointsMode, setPointsMode] = useState<TaskPointsMode>('fixed');
   const [pointsStr, setPointsStr] = useState('20');
   const [formError, setFormError] = useState('');
+  const [submittingTask, setSubmittingTask] = useState(false);
 
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -56,30 +61,51 @@ export function TasksView({
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedTaskIds, setExpandedTaskIds] = useState<string[]>([]);
 
-  const handleAddSubmit = (e: FormEvent) => {
+  const handleAddSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submittingTask) return;
     const trimmed = taskName.trim();
 
     if (!trimmed) {
       setFormError('Please enter a task name.');
       return;
     }
-
-    if (pointsMode === 'fixed') {
-      const parsedPoints = Number(pointsStr);
-      if (!Number.isInteger(parsedPoints) || parsedPoints <= 0) {
-        setFormError('Please enter a whole number of points greater than 0.');
-        return;
-      }
-      onAddTask(trimmed, parsedPoints, 'fixed');
-    } else {
-      onAddTask(trimmed, 0, 'variable');
+    if (trimmed.length > 120) {
+      setFormError('Task name must be 120 characters or fewer.');
+      return;
+    }
+    const duplicate = data.tasks.some(
+      (t) => t.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setFormError('A task with this name already exists.');
+      return;
     }
 
-    setTaskName('');
-    setPointsMode('fixed');
-    setPointsStr('20');
-    setFormError('');
+    let nextPoints = 0;
+    if (pointsMode === 'fixed') {
+      const parsedPoints = Number(pointsStr);
+      if (
+        !Number.isInteger(parsedPoints) ||
+        parsedPoints <= 0 ||
+        parsedPoints > 100000
+      ) {
+        setFormError('Please enter a whole number between 1 and 100,000.');
+        return;
+      }
+      nextPoints = parsedPoints;
+    }
+
+    setSubmittingTask(true);
+    try {
+      await onAddTask(trimmed, nextPoints, pointsMode);
+      setTaskName('');
+      setPointsMode('fixed');
+      setPointsStr('20');
+      setFormError('');
+    } finally {
+      setSubmittingTask(false);
+    }
   };
 
   const startEdit = (task: Task) => {
@@ -98,11 +124,26 @@ export function TasksView({
       setEditError('Task name cannot be empty.');
       return;
     }
+    if (trimmed.length > 120) {
+      setEditError('Task name must be 120 characters or fewer.');
+      return;
+    }
+    const duplicate = data.tasks.some(
+      (t) => t.id !== taskId && t.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      setEditError('A task with this name already exists.');
+      return;
+    }
 
     if (editPointsMode === 'fixed') {
       const parsedPoints = Number(editPointsStr);
-      if (!Number.isInteger(parsedPoints) || parsedPoints <= 0) {
-        setEditError('Points must be a whole number greater than 0.');
+      if (
+        !Number.isInteger(parsedPoints) ||
+        parsedPoints <= 0 ||
+        parsedPoints > 100000
+      ) {
+        setEditError('Points must be a whole number between 1 and 100,000.');
         return;
       }
       onEditTask(taskId, trimmed, parsedPoints, 'fixed');
@@ -224,6 +265,7 @@ export function TasksView({
                 <input
                   id="new-task-name"
                   type="text"
+                  maxLength={120}
                   value={taskName}
                   onChange={(e) => {
                     setTaskName(e.target.value);
@@ -246,6 +288,7 @@ export function TasksView({
                     id="new-task-points"
                     type="number"
                     min={1}
+                    max={100000}
                     step={1}
                     inputMode="numeric"
                     value={pointsStr}
@@ -273,10 +316,11 @@ export function TasksView({
 
             <button
               type="submit"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
+              disabled={submittingTask}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{LABELS.tasksSection.addTask.en}</span>
+              <span>{submittingTask ? 'Adding...' : LABELS.tasksSection.addTask.en}</span>
             </button>
           </form>
         </section>
@@ -352,7 +396,9 @@ export function TasksView({
         {data.tasks.length === 0 ? (
           <div className="glass-panel rounded-2xl p-5 text-left sm:p-6">
             <p className="text-base text-slate-600 dark:text-slate-400">
-              {formatBi(LABELS.tasksSection.noTasks, showHindi)}
+              {isAdmin
+                ? formatBi(LABELS.tasksSection.noTasks, showHindi)
+                : 'No tasks yet. Check back once your mentor adds tasks.'}
             </p>
           </div>
         ) : filteredTasks.length === 0 ? (
@@ -424,6 +470,7 @@ export function TasksView({
 
                         <input
                           type="text"
+                          maxLength={120}
                           value={editName}
                           onChange={(e) => {
                             setEditName(e.target.value);
@@ -437,6 +484,7 @@ export function TasksView({
                           <input
                             type="number"
                             min={1}
+                            max={100000}
                             step={1}
                             inputMode="numeric"
                             value={editPointsStr}
@@ -689,6 +737,7 @@ export function TasksView({
                               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 <input
                                   type="text"
+                                  maxLength={120}
                                   value={editName}
                                   onChange={(e) => {
                                     setEditName(e.target.value);
@@ -705,6 +754,7 @@ export function TasksView({
                                   <input
                                     type="number"
                                     min={1}
+                                    max={100000}
                                     step={1}
                                     inputMode="numeric"
                                     value={editPointsStr}

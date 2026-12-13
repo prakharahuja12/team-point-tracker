@@ -7,6 +7,7 @@ import {
   getAuth,
   linkWithCredential,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -219,6 +220,10 @@ export async function refreshAdminVerification(): Promise<User | null> {
   return auth.currentUser;
 }
 
+export async function sendAdminCodeResetEmail(): Promise<void> {
+  await sendPasswordResetEmail(auth, BOOTSTRAPPED_ADMIN_EMAIL);
+}
+
 export async function signOutAdmin(): Promise<void> {
   await signOut(auth);
 }
@@ -323,7 +328,7 @@ export function subscribeToTrackerData(
   const completionsQuery = query(
     collection(db, 'completions'),
     where('publicVisible', '==', true),
-    limit(1000)
+    limit(2000)
   );
 
   const handleListenerError = (error: unknown, path: string) => {
@@ -431,6 +436,19 @@ export function subscribeToTrackerData(
 // Admin Write Operations
 // -----------------------------------------------------------------------------
 
+async function commitChunkedDeletes(
+  refs: ReturnType<typeof doc>[]
+): Promise<void> {
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    for (const ref of refs.slice(i, i + CHUNK_SIZE)) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+  }
+}
+
 export async function addTeamInDb(
   name: string,
   mentorName = '',
@@ -498,17 +516,17 @@ export async function deleteTeamInDb(
 ): Promise<void> {
   const path = `teams/${teamId}`;
   try {
-    const batch = writeBatch(db);
+    const refs: ReturnType<typeof doc>[] = [];
     const removedMembers = data.members.filter((m) => m.teamId === teamId);
     for (const member of removedMembers) {
       const taskIds = data.completions[member.id] ?? [];
       for (const taskId of taskIds) {
-        batch.delete(doc(db, 'completions', dbCompletionId(member.id, taskId)));
+        refs.push(doc(db, 'completions', dbCompletionId(member.id, taskId)));
       }
-      batch.delete(doc(db, 'members', member.id));
+      refs.push(doc(db, 'members', member.id));
     }
-    batch.delete(doc(db, 'teams', teamId));
-    await batch.commit();
+    refs.push(doc(db, 'teams', teamId));
+    await commitChunkedDeletes(refs);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -559,13 +577,13 @@ export async function deleteMemberInDb(
 ): Promise<void> {
   const path = `members/${memberId}`;
   try {
-    const batch = writeBatch(db);
+    const refs: ReturnType<typeof doc>[] = [];
     const taskIds = data.completions[memberId] ?? [];
     for (const taskId of taskIds) {
-      batch.delete(doc(db, 'completions', dbCompletionId(memberId, taskId)));
+      refs.push(doc(db, 'completions', dbCompletionId(memberId, taskId)));
     }
-    batch.delete(doc(db, 'members', memberId));
-    await batch.commit();
+    refs.push(doc(db, 'members', memberId));
+    await commitChunkedDeletes(refs);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -624,14 +642,14 @@ export async function deleteTaskInDb(
 ): Promise<void> {
   const path = `tasks/${taskId}`;
   try {
-    const batch = writeBatch(db);
+    const refs: ReturnType<typeof doc>[] = [];
     for (const [memberId, taskIds] of Object.entries(data.completions)) {
       if (taskIds.includes(taskId)) {
-        batch.delete(doc(db, 'completions', dbCompletionId(memberId, taskId)));
+        refs.push(doc(db, 'completions', dbCompletionId(memberId, taskId)));
       }
     }
-    batch.delete(doc(db, 'tasks', taskId));
-    await batch.commit();
+    refs.push(doc(db, 'tasks', taskId));
+    await commitChunkedDeletes(refs);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -749,14 +767,7 @@ export async function resetAllInDb(data: TrackerData): Promise<void> {
   }
 
   try {
-    const CHUNK_SIZE = 400;
-    for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
-      const batch = writeBatch(db);
-      for (const ref of refs.slice(i, i + CHUNK_SIZE)) {
-        batch.delete(ref);
-      }
-      await batch.commit();
-    }
+    await commitChunkedDeletes(refs);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, 'reset-all');
   }

@@ -1,6 +1,6 @@
-import { Award, FileDown } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Award, FileDown, Search, X } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { exportMemberLeaderboardPdf } from '../pdfExport';
 import { MemberLeaderboardRow, TabId } from '../types';
 
 interface MemberLeaderboardViewProps {
@@ -16,9 +16,62 @@ export function MemberLeaderboardView({
   isAdmin,
   onNavigateTab,
 }: MemberLeaderboardViewProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTeamId, setSelectedTeamId] = useState('all');
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  const teamsInRows = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of rows) {
+      if (!map.has(r.teamId)) {
+        map.set(r.teamId, r.teamName);
+      }
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [rows]);
+
+  const effectiveTeamFilter =
+    selectedTeamId === 'all' || teamsInRows.some((t) => t.id === selectedTeamId)
+      ? selectedTeamId
+      : 'all';
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredRows = useMemo(() => {
+    return rows.filter((row) => {
+      if (effectiveTeamFilter !== 'all' && row.teamId !== effectiveTeamFilter) {
+        return false;
+      }
+      if (normalizedQuery) {
+        return (
+          row.name.toLowerCase().includes(normalizedQuery) ||
+          row.teamName.toLowerCase().includes(normalizedQuery)
+        );
+      }
+      return true;
+    });
+  }, [rows, effectiveTeamFilter, normalizedQuery]);
+
   const totalAwardedPoints = rows.reduce((sum, r) => sum + r.totalPoints, 0);
   const topScore = rows.length > 0 ? Math.max(rows[0].totalPoints, 1) : 1;
-  const podiumRows = rows.filter((r) => r.rank <= 3 && r.totalPoints > 0).slice(0, 3);
+  const allPodiumCandidates = rows.filter(
+    (r) => r.rank <= 3 && r.totalPoints > 0
+  );
+  const podiumRows = allPodiumCandidates.slice(0, 3);
+  const extraTiedPodiumCount = Math.max(
+    0,
+    allPodiumCandidates.length - podiumRows.length
+  );
+
+  const handleExportPdf = async () => {
+    if (exportingPdf || rows.length === 0) return;
+    setExportingPdf(true);
+    try {
+      const { exportMemberLeaderboardPdf } = await import('../pdfExport');
+      exportMemberLeaderboardPdf(filteredRows.length > 0 ? filteredRows : rows);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const getRankStyle = (rank: number, points: number) => {
     if (points <= 0) {
@@ -110,15 +163,19 @@ export function MemberLeaderboardView({
           </p>
           <button
             type="button"
-            disabled={rows.length === 0}
-            onClick={() => exportMemberLeaderboardPdf(rows)}
+            disabled={rows.length === 0 || exportingPdf}
+            onClick={handleExportPdf}
             className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 transition-all duration-150 hover:border-blue-300 hover:text-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-100 dark:hover:border-sky-400/50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400 whitespace-nowrap shrink-0"
           >
             <FileDown
               className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
               aria-hidden="true"
             />
-            <span>{formatBi(LABELS.actions.exportPdf, showHindi)}</span>
+            <span>
+              {exportingPdf
+                ? 'Exporting...'
+                : formatBi(LABELS.actions.exportPdf, showHindi)}
+            </span>
           </button>
         </div>
       </div>
@@ -164,7 +221,7 @@ export function MemberLeaderboardView({
                         ·
                       </span>
                       <span className="tabular-nums">
-                        {row.completedCount} {LABELS.completionSection.tasksDone.en}
+                        {row.completedCount} counted
                       </span>
                     </p>
                   </div>
@@ -186,6 +243,82 @@ export function MemberLeaderboardView({
         </div>
       )}
 
+      {extraTiedPodiumCount > 0 && (
+        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+          +{extraTiedPodiumCount} more{' '}
+          {extraTiedPodiumCount === 1 ? 'member' : 'members'} tied in the top 3 —
+          see full standings below.
+        </p>
+      )}
+
+      {/* Search & Team Filter Bar */}
+      {rows.length > 0 && (
+        <div className="glass-panel flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          {teamsInRows.length > 1 ? (
+            <div
+              className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+              role="group"
+              aria-label="Filter leaderboard by team"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedTeamId('all')}
+                className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 ${
+                  effectiveTeamFilter === 'all'
+                    ? 'border-blue-300 bg-blue-50/90 text-blue-700 dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-sky-300'
+                    : 'border-slate-200/80 bg-white/60 text-slate-600 hover:bg-white/90 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100'
+                }`}
+              >
+                {LABELS.completionSection.allTeams.en}
+              </button>
+              {teamsInRows.map((team) => (
+                <button
+                  key={team.id}
+                  type="button"
+                  onClick={() => setSelectedTeamId(team.id)}
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 ${
+                    effectiveTeamFilter === team.id
+                      ? 'border-blue-300 bg-blue-50/90 text-blue-700 dark:border-sky-400/40 dark:bg-sky-500/20 dark:text-sky-300'
+                      : 'border-slate-200/80 bg-white/60 text-slate-600 hover:bg-white/90 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {team.name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Showing {filteredRows.length} of {rows.length} members
+            </p>
+          )}
+
+          <div className="relative w-full sm:w-64 shrink-0">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={LABELS.completionSection.searchMember.en}
+              aria-label="Search member leaderboard"
+              className="glass-input min-h-[42px] w-full rounded-xl pl-9 pr-9 text-base sm:min-h-[38px] sm:text-sm"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear member search"
+                className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Full Standings Table */}
       {rows.length === 0 ? (
         <div className="glass-panel rounded-2xl p-6 text-left">
@@ -204,11 +337,28 @@ export function MemberLeaderboardView({
             </button>
           )}
         </div>
+      ) : filteredRows.length === 0 ? (
+        <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5 text-left sm:p-6">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            No members match your current filter.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedTeamId('all');
+            }}
+            className="glass-button-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+          >
+            <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Reset Filters</span>
+          </button>
+        </div>
       ) : (
         <div className="glass-panel overflow-hidden rounded-2xl">
           {/* Mobile Standings List (no horizontal scroll) */}
           <ul className="divide-y divide-slate-200/70 dark:divide-white/10 sm:hidden">
-            {rows.map((row) => {
+            {filteredRows.map((row) => {
               const style = getRankStyle(row.rank, row.totalPoints);
               const pct =
                 row.totalPoints > 0
@@ -245,7 +395,7 @@ export function MemberLeaderboardView({
                             ·
                           </span>
                           <span className="tabular-nums">
-                            {row.completedCount} {LABELS.completionSection.tasksDone.en}
+                            {row.completedCount} counted
                           </span>
                         </p>
                       </div>
@@ -293,7 +443,7 @@ export function MemberLeaderboardView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
-                {rows.map((row) => {
+                {filteredRows.map((row) => {
                   const style = getRankStyle(row.rank, row.totalPoints);
                   const pct =
                     row.totalPoints > 0

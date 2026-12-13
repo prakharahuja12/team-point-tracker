@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Eye,
@@ -25,6 +25,7 @@ interface AdminAuthModalProps {
   onUpdateCode: (newCode: string) => Promise<void>;
   onResendVerification: () => Promise<void>;
   onCheckVerification: () => Promise<boolean>;
+  onSendCodeReset: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onClose: () => void;
 }
@@ -38,7 +39,7 @@ function mapFirebaseAuthError(err: unknown): {
   if (msg.includes('operation-not-allowed')) {
     return {
       message:
-        'Email/Password sign-in is not enabled yet. In Firebase Console (project reliable-victor-0lhpf) → Authentication → Sign-in method, enable Email/Password, then try again.',
+        'Email/Password sign-in is not enabled yet in Firebase Authentication. Enable it in Firebase Console and try again.',
     };
   }
   if (msg.includes('email-already-in-use')) {
@@ -99,6 +100,7 @@ export function AdminAuthModal({
   onUpdateCode,
   onResendVerification,
   onCheckVerification,
+  onSendCodeReset,
   onSignOut,
   onClose,
 }: AdminAuthModalProps) {
@@ -110,6 +112,7 @@ export function AdminAuthModal({
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [showGoogleLinkOption, setShowGoogleLinkOption] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -122,13 +125,35 @@ export function AdminAuthModal({
     setInfo('');
     setShowGoogleLinkOption(false);
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -184,7 +209,7 @@ export function AdminAuthModal({
       const needsVerification = await onSetupCodeFirstTime(trimmed);
       if (needsVerification) {
         setInfo(
-          `Verification link sent to ${BOOTSTRAPPED_ADMIN_EMAIL}. Open it once, then click "I've Verified — Continue".`
+          'Verification link sent to your registered admin email. Open it once, then click "I\'ve Verified — Continue".'
         );
       }
     } catch (err) {
@@ -254,7 +279,7 @@ export function AdminAuthModal({
       const verified = await onCheckVerification();
       if (!verified) {
         setError(
-          `Email is not verified yet. Please click the verification link in ${BOOTSTRAPPED_ADMIN_EMAIL} first, then try again.`
+          'Email is not verified yet. Please click the verification link sent to your registered admin email first, then try again.'
         );
       }
     } catch (err) {
@@ -272,7 +297,24 @@ export function AdminAuthModal({
     try {
       await onResendVerification();
       setInfo(
-        `Verification email resent to ${BOOTSTRAPPED_ADMIN_EMAIL}. Check your inbox or spam folder.`
+        'Verification email resent to your registered admin email. Check your inbox or spam folder.'
+      );
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForgotCodeClick = async () => {
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await onSendCodeReset();
+      setInfo(
+        'A reset link has been sent to the registered mentor admin email. Check your inbox or spam folder to set a new access code.'
       );
     } catch (err) {
       const mapped = mapFirebaseAuthError(err);
@@ -304,6 +346,7 @@ export function AdminAuthModal({
       onClick={onClose}
     >
       <div
+        ref={modalRef}
         className="glass-modal animate-modal-in max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 text-left sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
@@ -676,6 +719,11 @@ export function AdminAuthModal({
               </div>
             </div>
 
+            {info && (
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                {info}
+              </p>
+            )}
             {error && (
               <p className="text-sm font-medium text-red-600 dark:text-red-400" role="alert">
                 {error}
@@ -700,9 +748,10 @@ export function AdminAuthModal({
               </button>
             </div>
 
-            <div className="border-t border-slate-200/80 pt-3 dark:border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3 dark:border-white/10">
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => {
                   setMode('setup');
                   setCode('');
@@ -711,9 +760,17 @@ export function AdminAuthModal({
                   setInfo('');
                   setShowGoogleLinkOption(false);
                 }}
-                className="text-sm font-medium text-slate-600 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-sky-300"
+                className="text-sm font-medium text-slate-600 transition-colors hover:text-blue-700 disabled:opacity-50 dark:text-slate-400 dark:hover:text-sky-300"
               >
-                First time? Set up Admin Access Code
+                First time? Set up code
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleForgotCodeClick}
+                className="text-sm font-medium text-blue-700 transition-colors hover:underline disabled:opacity-50 dark:text-sky-300"
+              >
+                Forgot access code?
               </button>
             </div>
           </form>

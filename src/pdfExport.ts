@@ -16,6 +16,12 @@ function formatExportDate(date: Date): { display: string; fileStamp: string } {
   return { display, fileStamp: `${y}-${m}-${d}` };
 }
 
+function sanitizePdfText(value: string): string {
+  // Helvetica in jsPDF supports WinAnsi/Latin-1; strip unsupported emojis/control chars gracefully
+  const cleaned = value.replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
+  return cleaned || value;
+}
+
 function drawScoreboardHeader(
   doc: jsPDF,
   subtitle: string,
@@ -23,28 +29,28 @@ function drawScoreboardHeader(
 ): void {
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  // Deep navy banner matching app theme (#0B1426)
-  doc.setFillColor(11, 20, 38);
+  // Pookie Tracker royal-blue gradient-inspired banner (#1E3A8A)
+  doc.setFillColor(30, 58, 138);
   doc.rect(0, 0, pageWidth, 32, 'F');
 
-  // Electric lime bottom accent rule (#C6F432)
-  doc.setFillColor(198, 244, 50);
+  // Sky-cyan bottom accent rule (#38BDF8)
+  doc.setFillColor(56, 189, 248);
   doc.rect(0, 31, pageWidth, 1.5, 'F');
 
   // App Title
-  doc.setTextColor(242, 245, 250);
+  doc.setTextColor(248, 250, 252);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.text('POOKIE TRACKER', 14, 15);
 
   // Subtitle
-  doc.setTextColor(198, 244, 50);
+  doc.setTextColor(186, 230, 253);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
+  doc.setFontSize(10.5);
   doc.text(subtitle.toUpperCase(), 14, 24);
 
   // Generated date (top-right)
-  doc.setTextColor(138, 151, 178);
+  doc.setTextColor(203, 213, 225);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.text(`Generated ${dateDisplay}`, pageWidth - 14, 24, { align: 'right' });
@@ -64,20 +70,21 @@ function drawSummaryCards(
 
   cards.forEach((card, index) => {
     const x = marginX + index * (cardWidth + gap);
-    doc.setFillColor(244, 247, 252);
-    doc.setDrawColor(214, 222, 235);
+    doc.setFillColor(241, 246, 254);
+    doc.setDrawColor(191, 219, 254);
     doc.roundedRect(x, topY, cardWidth, cardHeight, 2, 2, 'FD');
 
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(71, 85, 105);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.text(card.label.toUpperCase(), x + 4, topY + 6.5);
 
-    doc.setTextColor(11, 20, 38);
+    doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
+    const safeVal = sanitizePdfText(card.value);
     const truncated =
-      card.value.length > 26 ? `${card.value.slice(0, 24)}...` : card.value;
+      safeVal.length > 26 ? `${safeVal.slice(0, 24)}...` : safeVal;
     doc.text(truncated, x + 4, topY + 14);
   });
 
@@ -91,7 +98,7 @@ function addPageFooters(doc: jsPDF): void {
 
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
-    doc.setDrawColor(220, 226, 236);
+    doc.setDrawColor(219, 234, 254);
     doc.line(14, pageHeight - 13, pageWidth - 14, pageHeight - 13);
 
     doc.setFont('helvetica', 'normal');
@@ -131,8 +138,8 @@ export function exportMemberLeaderboardPdf(rows: MemberLeaderboardRow[]): void {
     }
     return [
       rankLabel,
-      row.name,
-      row.teamName,
+      sanitizePdfText(row.name),
+      sanitizePdfText(row.teamName),
       String(row.completedCount),
       `${row.totalPoints} pts`,
     ];
@@ -140,13 +147,13 @@ export function exportMemberLeaderboardPdf(rows: MemberLeaderboardRow[]): void {
 
   autoTable(doc, {
     startY,
-    head: [['Rank', 'Member Name', 'Team', 'Tasks Done', 'Total Points']],
+    head: [['Rank', 'Member Name', 'Team', 'Tasks Counted', 'Total Points']],
     body: tableRows,
     margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
     headStyles: {
-      fillColor: [17, 28, 51],
-      textColor: [242, 245, 250],
+      fillColor: [30, 58, 138],
+      textColor: [248, 250, 252],
       fontStyle: 'bold',
       fontSize: 9,
       cellPadding: 3.5,
@@ -155,7 +162,7 @@ export function exportMemberLeaderboardPdf(rows: MemberLeaderboardRow[]): void {
       textColor: [15, 23, 42],
       fontSize: 9.5,
       cellPadding: 3.2,
-      lineColor: [222, 228, 238],
+      lineColor: [226, 232, 240],
       lineWidth: 0.2,
     },
     alternateRowStyles: {
@@ -163,16 +170,16 @@ export function exportMemberLeaderboardPdf(rows: MemberLeaderboardRow[]): void {
     },
     columnStyles: {
       0: { cellWidth: 28, fontStyle: 'bold' },
-      3: { halign: 'right', cellWidth: 24 },
+      3: { halign: 'right', cellWidth: 28 },
       4: { halign: 'right', cellWidth: 28, fontStyle: 'bold' },
     },
     didParseCell: (hookData) => {
       if (hookData.section === 'body') {
         const row = rows[hookData.row.index];
         if (row && row.rank === 1 && row.totalPoints > 0) {
-          hookData.cell.styles.fillColor = [240, 250, 212];
+          hookData.cell.styles.fillColor = [239, 246, 255];
           if (hookData.column.index === 0 || hookData.column.index === 4) {
-            hookData.cell.styles.textColor = [11, 20, 38];
+            hookData.cell.styles.textColor = [29, 78, 216];
           }
         }
       }
@@ -180,7 +187,7 @@ export function exportMemberLeaderboardPdf(rows: MemberLeaderboardRow[]): void {
   });
 
   addPageFooters(doc);
-  doc.save(`member-leaderboard-${fileStamp}.pdf`);
+  doc.save(`pookie-member-leaderboard-${fileStamp}.pdf`);
 }
 
 export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
@@ -203,8 +210,8 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
 
   const tableRows = rows.map((row) => [
     row.rank === 1 && row.totalPoints > 0 ? '#1 (Leader)' : `#${row.rank}`,
-    row.teamName,
-    row.mentorName?.trim() || '—',
+    sanitizePdfText(row.teamName),
+    row.mentorName?.trim() ? sanitizePdfText(row.mentorName.trim()) : '-',
     String(row.memberCount),
     `${row.totalPoints} pts`,
   ]);
@@ -216,8 +223,8 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
     margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
     headStyles: {
-      fillColor: [17, 28, 51],
-      textColor: [242, 245, 250],
+      fillColor: [30, 58, 138],
+      textColor: [248, 250, 252],
       fontStyle: 'bold',
       fontSize: 9,
       cellPadding: 3.5,
@@ -226,7 +233,7 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
       textColor: [15, 23, 42],
       fontSize: 9.5,
       cellPadding: 3.2,
-      lineColor: [222, 228, 238],
+      lineColor: [226, 232, 240],
       lineWidth: 0.2,
     },
     alternateRowStyles: {
@@ -241,9 +248,9 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
       if (hookData.section === 'body') {
         const row = rows[hookData.row.index];
         if (row && row.rank === 1 && row.totalPoints > 0) {
-          hookData.cell.styles.fillColor = [240, 250, 212];
+          hookData.cell.styles.fillColor = [239, 246, 255];
           if (hookData.column.index === 0 || hookData.column.index === 4) {
-            hookData.cell.styles.textColor = [11, 20, 38];
+            hookData.cell.styles.textColor = [29, 78, 216];
           }
         }
       }
@@ -251,5 +258,5 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
   });
 
   addPageFooters(doc);
-  doc.save(`team-leaderboard-${fileStamp}.pdf`);
+  doc.save(`pookie-team-leaderboard-${fileStamp}.pdf`);
 }

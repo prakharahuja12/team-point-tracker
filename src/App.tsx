@@ -12,6 +12,7 @@ import {
   Sun,
   Trophy,
   Users,
+  WifiOff,
 } from 'lucide-react';
 import { AdminAuthModal } from './components/AdminAuthModal';
 import { ConfirmModal } from './components/ConfirmModal';
@@ -39,6 +40,7 @@ import {
   refreshAdminVerification,
   resendAdminVerificationEmail,
   resetAllInDb,
+  sendAdminCodeResetEmail,
   setTaskCompletionInDb,
   setupAdminCodeFirstTime,
   signInAdminWithCode,
@@ -139,6 +141,30 @@ const USER_TABS: { id: TabId; label: { en: string; hi: string } }[] = [
   { id: 'teams', label: LABELS.tabs.teams },
 ];
 
+const TAB_PATHS: Record<TabId, string> = {
+  'member-leaderboard': '/',
+  'team-leaderboard': '/team-leaderboard',
+  tasks: '/tasks',
+  teams: '/teams',
+  completion: '/completion',
+};
+
+function getTabFromPathname(pathname: string): TabId {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  switch (normalized) {
+    case '/teams':
+      return 'teams';
+    case '/tasks':
+      return 'tasks';
+    case '/completion':
+      return 'completion';
+    case '/team-leaderboard':
+      return 'team-leaderboard';
+    default:
+      return 'member-leaderboard';
+  }
+}
+
 function formatActionError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   if (raw.includes('Quota exceeded')) {
@@ -156,11 +182,18 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('member-leaderboard');
+  const [activeTab, setActiveTab] = useState<TabId>(() =>
+    typeof window !== 'undefined'
+      ? getTabFromPathname(window.location.pathname)
+      : 'member-leaderboard'
+  );
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
   const [actionError, setActionError] = useState('');
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       return localStorage.getItem('tpt_theme') === 'dark' ? 'dark' : 'light';
@@ -236,6 +269,34 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [statusNotice]);
 
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveTab(getTabFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (authReady && !isAdmin && activeTab === 'completion') {
+      setActiveTab('member-leaderboard');
+      if (window.location.pathname !== '/') {
+        window.history.replaceState({ tab: 'member-leaderboard' }, '', '/');
+      }
+    }
+  }, [authReady, isAdmin, activeTab]);
+
   // Subscribe to Firebase Auth state (persists admin login across refreshes)
   useEffect(() => {
     let active = true;
@@ -297,13 +358,29 @@ export default function App() {
     }
   };
 
-  const handleNavigateTab = (tab: TabId) => {
-    clearHoverNavTimer();
-    if (!isAdmin && tab === 'completion') {
-      setActiveTab('member-leaderboard');
+  const syncTabUrl = (tab: TabId, mode: 'push' | 'replace') => {
+    const nextPath = TAB_PATHS[tab];
+    if (typeof window === 'undefined' || window.location.pathname === nextPath) {
       return;
     }
-    setActiveTab(tab);
+    if (mode === 'push') {
+      window.history.pushState({ tab }, '', nextPath);
+    } else {
+      window.history.replaceState({ tab }, '', nextPath);
+    }
+  };
+
+  const handleNavigateTab = (tab: TabId) => {
+    clearHoverNavTimer();
+    const resolvedTab: TabId =
+      !isAdmin && tab === 'completion' ? 'member-leaderboard' : tab;
+    setActiveTab(resolvedTab);
+    syncTabUrl(resolvedTab, 'push');
+  };
+
+  const isEditingFormField = () => {
+    const tag = document.activeElement?.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   };
 
   const handleHoverNavigateTab = (
@@ -311,13 +388,16 @@ export default function App() {
     e: PointerEvent<HTMLButtonElement>
   ) => {
     if (e.pointerType === 'touch') return;
+    if (isEditingFormField()) return;
     clearHoverNavTimer();
     if (tab === currentTab) return;
     hoverNavTimerRef.current = window.setTimeout(() => {
       hoverNavTimerRef.current = null;
+      if (isEditingFormField()) return;
       if (!isAdmin && tab === 'completion') return;
       setActiveTab(tab);
-    }, 85);
+      syncTabUrl(tab, 'replace');
+    }, 180);
   };
 
   const handleSignInWithCode = async (code: string) => {
@@ -369,6 +449,11 @@ export default function App() {
     await resendAdminVerificationEmail();
   };
 
+  const handleSendCodeReset = async () => {
+    setActionError('');
+    await sendAdminCodeResetEmail();
+  };
+
   const handleCheckVerification = async (): Promise<boolean> => {
     const refreshed = await refreshAdminVerification();
     setAuthUser(refreshed);
@@ -392,6 +477,7 @@ export default function App() {
       setResetModalOpen(false);
       if (activeTab === 'completion') {
         setActiveTab('member-leaderboard');
+        syncTabUrl('member-leaderboard', 'replace');
       }
       setStatusNotice('Logged out to User Panel.');
     } catch (error) {
@@ -399,73 +485,76 @@ export default function App() {
     }
   };
 
-  const runAdminMutation = async (fn: () => Promise<void>) => {
+  const runAdminMutation = async (
+    fn: () => Promise<void>,
+    successNotice?: string
+  ): Promise<void> => {
     if (!isAdmin) return;
     setActionError('');
     try {
       await fn();
+      if (successNotice) {
+        setStatusNotice(successNotice);
+      }
     } catch (error) {
       setActionError(formatActionError(error));
     }
   };
 
   // Teams handlers (Admin only -> Firestore)
-  const handleAddTeam = (name: string, mentorName?: string) => {
-    void runAdminMutation(() => addTeamInDb(name, mentorName));
-  };
+  const handleAddTeam = (name: string, mentorName?: string) =>
+    runAdminMutation(() => addTeamInDb(name, mentorName), 'Team added.');
 
-  const handleEditTeamName = (teamId: string, name: string) => {
-    void runAdminMutation(() => editTeamNameInDb(teamId, name));
-  };
+  const handleEditTeamName = (teamId: string, name: string) =>
+    runAdminMutation(() => editTeamNameInDb(teamId, name), 'Team name updated.');
 
   const handleUpdateTeamMentor = (
     teamId: string,
     mentorName: string,
     mentorNote: string
-  ) => {
-    void runAdminMutation(() =>
-      updateTeamMentorInDb(teamId, mentorName, mentorNote)
+  ) =>
+    runAdminMutation(
+      () => updateTeamMentorInDb(teamId, mentorName, mentorNote),
+      'Mentor details updated.'
     );
-  };
 
-  const handleDeleteTeam = (teamId: string) => {
-    void runAdminMutation(() => deleteTeamInDb(teamId, data));
-  };
+  const handleDeleteTeam = (teamId: string) =>
+    runAdminMutation(() => deleteTeamInDb(teamId, data), 'Team deleted.');
 
   // Members handlers (Admin only -> Firestore)
-  const handleAddMember = (name: string, teamId: string) => {
-    void runAdminMutation(() => addMemberInDb(name, teamId));
-  };
+  const handleAddMember = (name: string, teamId: string) =>
+    runAdminMutation(() => addMemberInDb(name, teamId), 'Member added.');
 
-  const handleEditMember = (memberId: string, name: string, teamId: string) => {
-    void runAdminMutation(() => editMemberInDb(memberId, name, teamId));
-  };
+  const handleEditMember = (memberId: string, name: string, teamId: string) =>
+    runAdminMutation(
+      () => editMemberInDb(memberId, name, teamId),
+      'Member updated.'
+    );
 
-  const handleDeleteMember = (memberId: string) => {
-    void runAdminMutation(() => deleteMemberInDb(memberId, data));
-  };
+  const handleDeleteMember = (memberId: string) =>
+    runAdminMutation(() => deleteMemberInDb(memberId, data), 'Member deleted.');
 
   // Tasks handlers (Admin only -> Firestore)
   const handleAddTask = (
     name: string,
     points: number,
     pointsMode: TaskPointsMode
-  ) => {
-    void runAdminMutation(() => addTaskInDb(name, points, pointsMode));
-  };
+  ) =>
+    runAdminMutation(() => addTaskInDb(name, points, pointsMode), 'Task added.');
 
   const handleEditTask = (
     taskId: string,
     name: string,
     points: number,
     pointsMode: TaskPointsMode
-  ) => {
-    void runAdminMutation(() => editTaskInDb(taskId, name, points, pointsMode));
-  };
+  ) =>
+    runAdminMutation(
+      () => editTaskInDb(taskId, name, points, pointsMode),
+      'Task updated.'
+    );
 
-  const handleDeleteTask = (taskId: string) => {
-    void runAdminMutation(() => deleteTaskInDb(taskId, data));
-  };
+  const handleDeleteTask = (taskId: string) =>
+    runAdminMutation(() => deleteTaskInDb(taskId, data), 'Task deleted.');
 
   const flushPendingTaskCount = async (key: string) => {
     const entry = pendingWritesRef.current[key];
@@ -583,15 +672,20 @@ export default function App() {
     });
   };
 
-  const handleLoadSample = () => {
-    void runAdminMutation(async () => {
+  const handleLoadSample = () =>
+    runAdminMutation(async () => {
       await loadSampleDataInDb();
       setStatusNotice('Sample mentor data loaded.');
     });
-  };
 
   return (
     <div className="relative flex min-h-screen flex-col text-slate-900 dark:text-slate-100">
+      {/* GPU-friendly Fixed Backdrop Layer */}
+      <div
+        aria-hidden="true"
+        className="app-backdrop pointer-events-none fixed inset-0 -z-20"
+      />
+
       {/* Subtle Ambient Floating Glass Light Orbs */}
       <div
         aria-hidden="true"
@@ -631,8 +725,7 @@ export default function App() {
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleNavigateTab(tab.id)}
                   onPointerEnter={(e) => handleHoverNavigateTab(tab.id, e)}
                   onPointerLeave={clearHoverNavTimer}
@@ -752,6 +845,19 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {isOffline && (
+          <div
+            role="status"
+            className="animate-panel-reveal mb-6 flex items-center gap-2.5 rounded-2xl border border-amber-300/80 bg-amber-50/85 px-4 py-3 text-sm text-amber-900 backdrop-blur-md dark:border-amber-500/35 dark:bg-amber-950/55 dark:text-amber-200"
+          >
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              You appear to be offline. Live updates and edits will resume once
+              your connection is restored.
+            </span>
+          </div>
+        )}
 
         {actionError && (
           <div
@@ -891,8 +997,7 @@ export default function App() {
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNavigateTab(tab.id)}
                 onPointerEnter={(e) => handleHoverNavigateTab(tab.id, e)}
                 onPointerLeave={clearHoverNavTimer}
@@ -940,6 +1045,7 @@ export default function App() {
         onUpdateCode={handleUpdateCode}
         onResendVerification={handleResendVerification}
         onCheckVerification={handleCheckVerification}
+        onSendCodeReset={handleSendCodeReset}
         onSignOut={handleAdminLogout}
         onClose={() => setAuthModalOpen(false)}
       />

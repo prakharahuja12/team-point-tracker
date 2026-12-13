@@ -275,6 +275,20 @@ export function MarkCompletionView({
       }));
       return;
     }
+    if (currentPoints + parsed > 1000000) {
+      setRowErrors((prev) => ({
+        ...prev,
+        [key]: 'Total points for a single task cannot exceed 1,000,000.',
+      }));
+      return;
+    }
+    if (currentCount + 1 > 10000) {
+      setRowErrors((prev) => ({
+        ...prev,
+        [key]: 'Maximum count is 10,000.',
+      }));
+      return;
+    }
     onUpdateTaskCount(
       memberId,
       taskId,
@@ -307,7 +321,7 @@ export function MarkCompletionView({
       onUpdateTaskCount(
         memberId,
         taskId,
-        Math.max(1, currentCount - 1),
+        Math.max(1, currentCount),
         nextPoints
       );
     }
@@ -613,6 +627,7 @@ export function MarkCompletionView({
                                 <input
                                   type="number"
                                   min={1}
+                                  max={1000000}
                                   step={1}
                                   inputMode="numeric"
                                   value={draftValue}
