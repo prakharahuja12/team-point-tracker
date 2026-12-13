@@ -337,6 +337,8 @@ export function subscribeToTrackerData(
           return {
             id: typeof v.id === 'string' ? v.id : d.id,
             name: typeof v.name === 'string' ? v.name : '',
+            mentorName: typeof v.mentorName === 'string' ? v.mentorName : '',
+            mentorNote: typeof v.mentorNote === 'string' ? v.mentorNote : '',
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -418,20 +420,47 @@ export function subscribeToTrackerData(
 // Admin Write Operations
 // -----------------------------------------------------------------------------
 
-export async function addTeamInDb(name: string): Promise<void> {
+export async function addTeamInDb(
+  name: string,
+  mentorName = '',
+  mentorNote = ''
+): Promise<void> {
   const id = createId('team');
   const safeName = sanitizeText(name, 80);
+  const safeMentorName = sanitizeText(mentorName, 80);
+  const safeMentorNote = sanitizeText(mentorNote, 240);
   const path = `teams/${id}`;
   try {
     await setDoc(doc(db, 'teams', id), {
       id,
       name: safeName,
+      mentorName: safeMentorName,
+      mentorNote: safeMentorNote,
       publicVisible: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateTeamMentorInDb(
+  teamId: string,
+  mentorName: string,
+  mentorNote: string
+): Promise<void> {
+  const safeMentorName = sanitizeText(mentorName, 80);
+  const safeMentorNote = sanitizeText(mentorNote, 240);
+  const path = `teams/${teamId}`;
+  try {
+    await updateDoc(doc(db, 'teams', teamId), {
+      mentorName: safeMentorName,
+      mentorNote: safeMentorNote,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -674,6 +703,8 @@ export async function loadSampleDataInDb(): Promise<void> {
       batch1.set(doc(db, 'teams', id), {
         id,
         name: team.name,
+        mentorName: sanitizeText(team.mentorName ?? '', 80),
+        mentorNote: sanitizeText(team.mentorNote ?? '', 240),
         publicVisible: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

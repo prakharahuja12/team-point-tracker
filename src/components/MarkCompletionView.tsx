@@ -207,16 +207,16 @@ export function MarkCompletionView({
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col gap-3 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           role="group"
           aria-label="Filter by team"
         >
           <button
             type="button"
             onClick={() => setSelectedTeamId('all')}
-            className={`min-h-[40px] rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap ${
+            className={`min-h-[40px] rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 ${
               effectiveTeamFilter === 'all'
                 ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
                 : 'border-[#1F2D4A] bg-[#0B1426] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
@@ -229,7 +229,7 @@ export function MarkCompletionView({
               key={team.id}
               type="button"
               onClick={() => setSelectedTeamId(team.id)}
-              className={`min-h-[40px] rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap ${
+              className={`min-h-[40px] rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 ${
                 effectiveTeamFilter === team.id
                   ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
                   : 'border-[#1F2D4A] bg-[#0B1426] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
@@ -255,7 +255,7 @@ export function MarkCompletionView({
                 : LABELS.completionSection.searchMember.en
             }
             aria-label="Search member"
-            className="min-h-[40px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-9 pr-3 text-sm text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+            className="min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-9 pr-3 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:min-h-[40px] sm:text-sm"
           />
         </div>
       </div>
@@ -295,22 +295,22 @@ export function MarkCompletionView({
                   type="button"
                   onClick={() => toggleMemberExpanded(member.id)}
                   aria-expanded={isExpanded}
-                  className={`block w-full px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] ${
+                  className={`block w-full px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:px-5 sm:py-4 ${
                     isExpanded
                       ? 'border-b border-[#1F2D4A] bg-[#0E182B]'
                       : 'bg-[#111C33] hover:bg-[#15223D]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                       <TeamCrest name={teamName} size="sm" />
                       <div className="min-w-0">
-                        <h3 className="truncate font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+                        <h3 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-[#F2F5FA] sm:text-2xl">
                           {member.name}
                         </h3>
-                        <p className="mt-0.5 text-sm text-[#8A97B2] tabular-nums">
+                        <p className="mt-0.5 truncate text-xs text-[#8A97B2] tabular-nums sm:text-sm">
                           <span>{teamName}</span>
-                          <span className="mx-2" aria-hidden="true">
+                          <span className="mx-1.5 sm:mx-2" aria-hidden="true">
                             ·
                           </span>
                           <span>
@@ -321,11 +321,11 @@ export function MarkCompletionView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0">
-                      <span className="font-mono text-xl font-bold text-[#C6F432] tabular-nums whitespace-nowrap">
+                    <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end sm:gap-4 shrink-0">
+                      <span className="font-mono text-lg font-bold text-[#C6F432] tabular-nums whitespace-nowrap sm:text-xl">
                         {totalPoints} {LABELS.actions.pts.en}
                       </span>
-                      <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-1.5 text-xs font-semibold text-[#F2F5FA] whitespace-nowrap">
+                      <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-1.5 text-xs font-semibold text-[#F2F5FA] whitespace-nowrap">
                         <span>
                           {isExpanded
                             ? showHindi
@@ -379,7 +379,7 @@ export function MarkCompletionView({
                       return (
                         <li
                           key={task.id}
-                          className={`flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between ${
+                          className={`flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
                             isCompleted ? 'bg-[#15223D]' : 'bg-[#111C33]'
                           }`}
                         >
@@ -426,12 +426,12 @@ export function MarkCompletionView({
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-end shrink-0">
                             {isCompleted ? (
                               <>
-                                <span className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-semibold text-[#F2F5FA] whitespace-nowrap">
+                                <span className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-[#F2F5FA] whitespace-nowrap">
                                   <Check
-                                    className="h-4 w-4 shrink-0 text-[#F2F5FA]"
+                                    className="h-4 w-4 shrink-0 text-[#C6F432]"
                                     aria-hidden="true"
                                   />
                                   <span>
@@ -483,7 +483,7 @@ export function MarkCompletionView({
                                   }
                                   placeholder="Pts"
                                   aria-label={`Points for ${member.name} on ${task.name}`}
-                                  className="min-h-[44px] w-24 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 font-mono text-sm text-[#F2F5FA] tabular-nums placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                                  className="min-h-[44px] w-24 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 font-mono text-base text-[#F2F5FA] tabular-nums placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:text-sm"
                                 />
                                 <button
                                   type="button"

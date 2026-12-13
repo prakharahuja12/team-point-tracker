@@ -47,7 +47,7 @@ export function ConfirmModal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-5 text-left sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2

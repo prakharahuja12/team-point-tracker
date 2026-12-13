@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { KeyRound, Languages, LogOut, RotateCcw, Shield } from 'lucide-react';
+import {
+  Award,
+  CheckSquare,
+  KeyRound,
+  Languages,
+  ListChecks,
+  LogOut,
+  RotateCcw,
+  Shield,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import { AdminAuthModal } from './components/AdminAuthModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { LeagueSummaryStrip } from './components/LeagueSummaryStrip';
@@ -32,6 +43,7 @@ import {
   subscribeToTrackerData,
   undoCompletedInDb,
   updateAdminCode,
+  updateTeamMentorInDb,
 } from './firebase';
 import { LABELS, formatBi } from './labels';
 import {
@@ -42,6 +54,17 @@ import {
   saveHindiPreference,
 } from './storage';
 import { TabId, TaskPointsMode, TrackerData } from './types';
+
+const MOBILE_TAB_META: Record<
+  TabId,
+  { shortLabel: string; icon: typeof Award }
+> = {
+  'member-leaderboard': { shortLabel: 'Members', icon: Award },
+  'team-leaderboard': { shortLabel: 'Teams', icon: Trophy },
+  tasks: { shortLabel: 'Tasks', icon: ListChecks },
+  completion: { shortLabel: 'Mark', icon: CheckSquare },
+  teams: { shortLabel: 'Roster', icon: Users },
+};
 
 const ADMIN_TABS: { id: TabId; label: { en: string; hi: string } }[] = [
   { id: 'teams', label: LABELS.tabs.teams },
@@ -244,8 +267,18 @@ export default function App() {
   };
 
   // Teams handlers (Admin only -> Firestore)
-  const handleAddTeam = (name: string) => {
-    void runAdminMutation(() => addTeamInDb(name));
+  const handleAddTeam = (name: string, mentorName?: string) => {
+    void runAdminMutation(() => addTeamInDb(name, mentorName));
+  };
+
+  const handleUpdateTeamMentor = (
+    teamId: string,
+    mentorName: string,
+    mentorNote: string
+  ) => {
+    void runAdminMutation(() =>
+      updateTeamMentorInDb(teamId, mentorName, mentorNote)
+    );
   };
 
   const handleDeleteTeam = (teamId: string) => {
@@ -323,11 +356,11 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B1426] text-[#F2F5FA]">
-      {/* Top Bar: 3-zone broadcast scoreboard header with Admin Panel in top right */}
-      <header className="border-b border-[#1F2D4A] bg-[#111C33]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+      {/* Top Bar: Sticky compact mobile header & 3-zone desktop broadcast header */}
+      <header className="sticky top-0 z-30 border-b border-[#1F2D4A] bg-[#111C33]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-3.5">
           {/* Zone 1: Brand Title */}
-          <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA] whitespace-nowrap shrink-0">
+          <h1 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-[#F2F5FA] sm:text-2xl">
             {LABELS.appTitle.en}
           </h1>
 
@@ -362,54 +395,27 @@ export default function App() {
             <button
               type="button"
               onClick={handleAdminLogout}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-semibold text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-xs font-semibold text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:px-3.5 sm:text-sm whitespace-nowrap shrink-0"
             >
               <LogOut className="h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
-              <span>Admin · {LABELS.panel.logout.en}</span>
+              <span className="hidden sm:inline">Admin · </span>
+              <span>{LABELS.panel.logout.en}</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] bg-[#C6F432] px-4 py-2 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] bg-[#C6F432] px-3 py-2 text-xs font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:px-4 sm:text-sm whitespace-nowrap shrink-0"
             >
               <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{LABELS.panel.adminPanel.en}</span>
             </button>
           )}
         </div>
-
-        {/* Mobile / Tablet Navigation Tabs */}
-        <nav
-          className="border-t border-[#1F2D4A] bg-[#111C33] lg:hidden"
-          aria-label="Mobile navigation"
-        >
-          <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
-            {visibleTabs.map((tab) => {
-              const isActive = currentTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleNavigateTab(tab.id)}
-                  className={`min-h-[44px] border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'border-[#C6F432] text-[#C6F432]'
-                      : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
-                  }`}
-                >
-                  {tab.label.en}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 text-left sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 text-left sm:px-6 sm:py-8">
         {/* Workspace Utility Row */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-sm text-[#8A97B2]">
@@ -504,6 +510,7 @@ export default function App() {
                 showHindi={showHindi}
                 isAdmin={isAdmin}
                 onAddTeam={handleAddTeam}
+                onUpdateTeamMentor={handleUpdateTeamMentor}
                 onDeleteTeam={handleDeleteTeam}
                 onAddMember={handleAddMember}
                 onEditMember={handleEditMember}
@@ -554,8 +561,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Scoreboard Footer */}
-      <footer className="border-t border-[#1F2D4A] bg-[#111C33]">
+      {/* Scoreboard Footer (with bottom spacing on mobile for fixed nav bar) */}
+      <footer className="border-t border-[#1F2D4A] bg-[#111C33] pb-20 lg:pb-0">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-sm text-[#8A97B2]">
             {formatBi(LABELS.footer.savedLocally, showHindi)}
@@ -564,7 +571,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setResetModalOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:w-auto whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{formatBi(LABELS.actions.resetAll, showHindi)}</span>
@@ -572,6 +579,41 @@ export default function App() {
           )}
         </div>
       </footer>
+
+      {/* Mobile / Tablet Fixed Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#1F2D4A] bg-[#111C33] pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        <div
+          className={`mx-auto grid max-w-2xl ${
+            visibleTabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'
+          }`}
+        >
+          {visibleTabs.map((tab) => {
+            const isActive = currentTab === tab.id;
+            const meta = MOBILE_TAB_META[tab.id];
+            const Icon = meta.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleNavigateTab(tab.id)}
+                className={`flex min-h-[58px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] ${
+                  isActive
+                    ? 'border-[#C6F432] bg-[#15223D] text-[#C6F432]'
+                    : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate max-w-full">{meta.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       <ConfirmModal
         open={isAdmin && resetModalOpen}

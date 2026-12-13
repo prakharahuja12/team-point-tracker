@@ -20,6 +20,14 @@ export const LABELS = {
     teamPlaceholder: { en: 'e.g., Team Aarambh', hi: 'उदा., टीम आरंभ' },
     deleteTeam: { en: 'Delete Team', hi: 'टीम हटाएं' },
     noTeams: { en: 'No teams added yet. Create your first team above.', hi: 'अभी कोई टीम नहीं जोड़ी गई है।' },
+    mentorTab: { en: 'Mentor', hi: 'मेंटर' },
+    mentorName: { en: 'Team Mentor', hi: 'टीम मेंटर' },
+    mentorPlaceholder: { en: 'e.g., Prof. Rahul Verma (optional)', hi: 'उदा., प्रो. राहुल वर्मा (वैकल्पिक)' },
+    mentorNote: { en: 'Mentor Role / Note', hi: 'मेंटर भूमिका / नोट' },
+    mentorNotePlaceholder: { en: 'e.g., Weekly review & guidance lead', hi: 'उदा., साप्ताहिक समीक्षा और मार्गदर्शन' },
+    noMentor: { en: 'No mentor assigned to this team yet.', hi: 'इस टीम के लिए अभी कोई मेंटर नहीं जोड़ा गया है।' },
+    assignMentor: { en: 'Assign Mentor', hi: 'मेंटर जोड़ें' },
+    editMentor: { en: 'Edit Mentor', hi: 'मेंटर बदलें' },
   },
   membersSection: {
     heading: { en: 'Members', hi: 'सदस्य' },
@@ -90,6 +98,7 @@ export const LABELS = {
     resetAll: { en: 'Reset All Data', hi: 'सारा डेटा रीसेट करें' },
     confirmReset: { en: 'Yes, Reset Everything', hi: 'हां, सब रीसेट करें' },
     loadSample: { en: 'Load Sample Data', hi: 'उदाहरण डेटा लोड करें' },
+    exportPdf: { en: 'Export PDF', hi: 'PDF डाउनलोड करें' },
   },
   footer: {
     savedLocally: {

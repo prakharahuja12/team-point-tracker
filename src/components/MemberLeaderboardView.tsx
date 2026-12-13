@@ -1,5 +1,6 @@
-import { Award } from 'lucide-react';
+import { Award, FileDown } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
+import { exportMemberLeaderboardPdf } from '../pdfExport';
 import { MemberLeaderboardRow, TabId } from '../types';
 
 interface MemberLeaderboardViewProps {
@@ -77,7 +78,7 @@ export function MemberLeaderboardView({
 
   return (
     <div className="space-y-6 text-left">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-[#F2F5FA]">
             {formatBi(LABELS.leaderboards.memberHeading, showHindi)}
@@ -91,15 +92,26 @@ export function MemberLeaderboardView({
             )}
           </p>
         </div>
-        <p className="font-mono text-sm text-[#8A97B2] tabular-nums">
-          {rows.length} {rows.length === 1 ? 'member' : 'members'}
-          <span className="mx-2" aria-hidden="true">
-            ·
-          </span>
-          <span className="font-semibold text-[#C6F432]">
-            {totalAwardedPoints} {LABELS.actions.pts.en} total
-          </span>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+          <p className="font-mono text-sm text-[#8A97B2] tabular-nums">
+            {rows.length} {rows.length === 1 ? 'member' : 'members'}
+            <span className="mx-2" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-semibold text-[#C6F432]">
+              {totalAwardedPoints} {LABELS.actions.pts.en} total
+            </span>
+          </p>
+          <button
+            type="button"
+            disabled={rows.length === 0}
+            onClick={() => exportMemberLeaderboardPdf(rows)}
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-semibold text-[#F2F5FA] hover:border-[#C6F432] hover:text-[#C6F432] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
+          >
+            <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{formatBi(LABELS.actions.exportPdf, showHindi)}</span>
+          </button>
+        </div>
       </div>
 
       {/* Top 3 Podium Spotlight */}
@@ -185,7 +197,75 @@ export function MemberLeaderboardView({
         </div>
       ) : (
         <div className="overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33]">
-          <div className="overflow-x-auto">
+          {/* Mobile Standings List (no horizontal scroll) */}
+          <ul className="divide-y divide-[#1F2D4A] sm:hidden">
+            {rows.map((row) => {
+              const style = getRankStyle(row.rank, row.totalPoints);
+              const pct =
+                row.totalPoints > 0
+                  ? Math.max(4, Math.round((row.totalPoints / topScore) * 100))
+                  : 0;
+
+              return (
+                <li key={row.memberId} className={`px-4 py-3.5 ${style.rowBg}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span
+                        className={`pt-0.5 font-mono text-sm tabular-nums shrink-0 ${style.rankTextClass}`}
+                      >
+                        #{row.rank}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-base font-semibold text-[#F2F5FA]">
+                            {row.name}
+                          </p>
+                          {style.medalLabel && (
+                            <Award
+                              className={`h-3.5 w-3.5 shrink-0 ${style.medalColorClass}`}
+                              aria-label={style.medalLabel}
+                            />
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#8A97B2]">
+                          {row.teamName}
+                          <span className="mx-1.5" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="tabular-nums">
+                            {row.completedCount} {LABELS.completionSection.tasksDone.en}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <p
+                        className={`font-mono text-base font-bold tabular-nums whitespace-nowrap ${style.pointsClass}`}
+                      >
+                        {row.totalPoints} {LABELS.actions.pts.en}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    className="mt-2.5 h-1 w-full overflow-hidden rounded-[8px] bg-[#0B1426]"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="h-full"
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor: style.barColor,
+                      }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Desktop / Tablet Standings Table */}
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#1F2D4A] bg-[#0E182B] text-xs font-semibold tracking-wider text-[#8A97B2]">

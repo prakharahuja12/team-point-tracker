@@ -65,12 +65,14 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     function isValidTeam(data, teamId) {
       return data.keys().hasAll(['id', 'name', 'publicVisible', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'name', 'publicVisible', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'mentorName', 'mentorNote', 'publicVisible', 'createdAt', 'updatedAt']) &&
         isValidId(data.id) &&
         data.id == teamId &&
         data.name is string &&
         data.name.size() >= 1 &&
         data.name.size() <= 80 &&
+        (!('mentorName' in data) || (data.mentorName is string && data.mentorName.size() <= 80)) &&
+        (!('mentorNote' in data) || (data.mentorNote is string && data.mentorNote.size() <= 240)) &&
         data.publicVisible is bool &&
         data.publicVisible == true &&
         data.createdAt is timestamp &&
@@ -165,7 +167,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']))
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mentorName', 'mentorNote', 'updatedAt']))
         );
 
       allow delete: if isVerifiedUser() &&

@@ -18,6 +18,18 @@
           "maxLength": 80,
           "description": "Display name of the team."
         },
+        "mentorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional assigned mentor name for this team."
+        },
+        "mentorNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Optional mentor role or guidance note for this team."
+        },
         "publicVisible": {
           "type": "boolean",
           "description": "True for public scoreboard visibility."

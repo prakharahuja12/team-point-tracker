@@ -12,6 +12,8 @@ export type TaskPointsMode = 'fixed' | 'variable';
 export interface Team {
   id: string;
   name: string;
+  mentorName?: string;
+  mentorNote?: string;
 }
 
 export interface Member {
@@ -61,6 +63,7 @@ export interface TeamLeaderboardRow {
   rank: number;
   teamId: string;
   teamName: string;
+  mentorName?: string;
   memberCount: number;
   totalPoints: number;
 }

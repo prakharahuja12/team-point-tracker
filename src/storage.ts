@@ -57,9 +57,24 @@ export function getEmptyData(): TrackerData {
 
 export function getSampleData(): TrackerData {
   const teams: Team[] = [
-    { id: 'team_1', name: 'Team Disha' },
-    { id: 'team_2', name: 'Team Udaan' },
-    { id: 'team_3', name: 'Team Pragati' },
+    {
+      id: 'team_1',
+      name: 'Team Disha',
+      mentorName: 'Dr. Priya Nair',
+      mentorNote: 'Design & weekly presentation mentor',
+    },
+    {
+      id: 'team_2',
+      name: 'Team Udaan',
+      mentorName: 'Prof. Vikram Rao',
+      mentorNote: 'Technical reviews & peer mentoring lead',
+    },
+    {
+      id: 'team_3',
+      name: 'Team Pragati',
+      mentorName: 'Anjali Kulkarni',
+      mentorNote: 'Reflection & team coordination mentor',
+    },
   ];
 
   const members: Member[] = [
@@ -325,6 +340,7 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
       rank: 0,
       teamId: team.id,
       teamName: team.name,
+      mentorName: team.mentorName,
       memberCount: teamMembers.length,
       totalPoints,
     };

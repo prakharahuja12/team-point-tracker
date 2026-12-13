@@ -55,29 +55,29 @@ export function LeagueSummaryStrip({
   return (
     <section
       aria-label="League overview"
-      className="mb-8 grid grid-cols-1 divide-y divide-[#1F2D4A] overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
+      className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#1F2D4A] sm:mb-8 lg:grid-cols-4"
     >
       {/* 1. Leading Team */}
       <button
         type="button"
         onClick={() => onNavigateTab('team-leaderboard')}
-        className="flex flex-col items-start justify-between gap-2 p-4 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:border-b sm:border-r sm:border-[#1F2D4A] lg:border-b-0 lg:border-r-0"
+        className="flex min-w-0 flex-col items-start justify-between gap-2 bg-[#111C33] p-3.5 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:p-4"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#8A97B2]">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#8A97B2] sm:text-xs">
           <Trophy className="h-3.5 w-3.5 shrink-0 text-[#C6F432]" aria-hidden="true" />
-          <span>{formatBi(LABELS.leaderboards.leadingTeam, showHindi)}</span>
+          <span className="truncate">{formatBi(LABELS.leaderboards.leadingTeam, showHindi)}</span>
         </div>
         <div className="w-full min-w-0">
-          <p className="truncate font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+          <p className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-[#F2F5FA] sm:text-2xl">
             {leadingTeam ? leadingTeam.teamName : 'No leader yet'}
           </p>
-          <p className="mt-0.5 font-mono text-sm tabular-nums text-[#8A97B2]">
+          <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-[#8A97B2] sm:text-sm">
             {leadingTeam ? (
               <>
                 <span className="font-bold text-[#C6F432]">
                   {leadingTeam.totalPoints} {LABELS.actions.pts.en}
                 </span>
-                <span className="mx-1.5" aria-hidden="true">
+                <span className="mx-1" aria-hidden="true">
                   ·
                 </span>
                 <span>
@@ -86,7 +86,7 @@ export function LeagueSummaryStrip({
                 </span>
               </>
             ) : (
-              <span>{data.teams.length} teams registered</span>
+              <span>{data.teams.length} teams</span>
             )}
           </p>
         </div>
@@ -96,29 +96,29 @@ export function LeagueSummaryStrip({
       <button
         type="button"
         onClick={() => onNavigateTab('member-leaderboard')}
-        className="flex flex-col items-start justify-between gap-2 p-4 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:border-b sm:border-[#1F2D4A] lg:border-b-0"
+        className="flex min-w-0 flex-col items-start justify-between gap-2 bg-[#111C33] p-3.5 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:p-4"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#8A97B2]">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#8A97B2] sm:text-xs">
           <Award className="h-3.5 w-3.5 shrink-0 text-[#F5C542]" aria-hidden="true" />
-          <span>{showHindi ? 'Top Scorer (शीर्ष सदस्य)' : 'Top Scorer'}</span>
+          <span className="truncate">{showHindi ? 'Top Scorer (शीर्ष सदस्य)' : 'Top Scorer'}</span>
         </div>
         <div className="w-full min-w-0">
-          <p className="truncate font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+          <p className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-[#F2F5FA] sm:text-2xl">
             {topMember ? topMember.name : 'No scores yet'}
           </p>
-          <p className="mt-0.5 truncate text-sm text-[#8A97B2] tabular-nums">
+          <p className="mt-0.5 truncate text-xs text-[#8A97B2] tabular-nums sm:text-sm">
             {topMember ? (
               <>
                 <span className="font-mono font-bold text-[#F5C542]">
                   {topMember.totalPoints} {LABELS.actions.pts.en}
                 </span>
-                <span className="mx-1.5" aria-hidden="true">
+                <span className="mx-1" aria-hidden="true">
                   ·
                 </span>
                 <span>{topMember.teamName}</span>
               </>
             ) : (
-              <span>{data.members.length} members registered</span>
+              <span>{data.members.length} members</span>
             )}
           </p>
         </div>
@@ -130,17 +130,17 @@ export function LeagueSummaryStrip({
         onClick={() =>
           onNavigateTab(isAdmin ? 'completion' : 'member-leaderboard')
         }
-        className="flex flex-col items-start justify-between gap-2 p-4 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:border-r sm:border-[#1F2D4A] lg:border-r-0"
+        className="flex min-w-0 flex-col items-start justify-between gap-2 bg-[#111C33] p-3.5 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:p-4"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#8A97B2]">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#8A97B2] sm:text-xs">
           <CheckSquare className="h-3.5 w-3.5 shrink-0 text-[#8A97B2]" aria-hidden="true" />
-          <span>{showHindi ? 'Completions (पूर्ण कार्य)' : 'Completions'}</span>
+          <span className="truncate">{showHindi ? 'Completions (पूर्ण कार्य)' : 'Completions'}</span>
         </div>
         <div className="w-full">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="font-mono text-2xl font-bold text-[#F2F5FA] tabular-nums">
+            <p className="font-mono text-xl font-bold text-[#F2F5FA] tabular-nums sm:text-2xl">
               {totalCompletions}
-              <span className="text-sm font-medium text-[#8A97B2]">
+              <span className="text-xs font-medium text-[#8A97B2] sm:text-sm">
                 /{maxPossibleCompletions}
               </span>
             </p>
@@ -164,22 +164,21 @@ export function LeagueSummaryStrip({
       <button
         type="button"
         onClick={() => onNavigateTab('tasks')}
-        className="flex flex-col items-start justify-between gap-2 p-4 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432]"
+        className="flex min-w-0 flex-col items-start justify-between gap-2 bg-[#111C33] p-3.5 text-left hover:bg-[#15223D] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:p-4"
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#8A97B2]">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#8A97B2] sm:text-xs">
           <Zap className="h-3.5 w-3.5 shrink-0 text-[#C6F432]" aria-hidden="true" />
-          <span>{formatBi(LABELS.leaderboards.totalPoints, showHindi)}</span>
+          <span className="truncate">{formatBi(LABELS.leaderboards.totalPoints, showHindi)}</span>
         </div>
-        <div className="w-full">
-          <p className="font-mono text-2xl font-bold text-[#C6F432] tabular-nums">
+        <div className="w-full min-w-0">
+          <p className="font-mono text-xl font-bold text-[#C6F432] tabular-nums sm:text-2xl">
             {totalPointsAwarded}{' '}
-            <span className="text-sm font-semibold text-[#8A97B2]">
+            <span className="text-xs font-semibold text-[#8A97B2] sm:text-sm">
               {LABELS.actions.pts.en}
             </span>
           </p>
-          <p className="mt-0.5 font-mono text-xs text-[#8A97B2] tabular-nums">
-            {data.teams.length} teams · {data.members.length} members ·{' '}
-            {data.tasks.length} tasks
+          <p className="mt-0.5 truncate font-mono text-[11px] text-[#8A97B2] tabular-nums sm:text-xs">
+            {data.teams.length}T · {data.members.length}M · {data.tasks.length} tasks
           </p>
         </div>
       </button>

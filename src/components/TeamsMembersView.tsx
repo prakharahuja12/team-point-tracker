@@ -1,5 +1,14 @@
 import { FormEvent, useState } from 'react';
-import { Pencil, Plus, Trash2, UserPlus, Check, X } from 'lucide-react';
+import {
+  Check,
+  GraduationCap,
+  Pencil,
+  Plus,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
 import { getMemberPoints } from '../storage';
 import { Member, Team, TrackerData } from '../types';
@@ -10,7 +19,12 @@ interface TeamsMembersViewProps {
   data: TrackerData;
   showHindi: boolean;
   isAdmin: boolean;
-  onAddTeam: (name: string) => void;
+  onAddTeam: (name: string, mentorName?: string) => void;
+  onUpdateTeamMentor: (
+    teamId: string,
+    mentorName: string,
+    mentorNote: string
+  ) => void;
   onDeleteTeam: (teamId: string) => void;
   onAddMember: (name: string, teamId: string) => void;
   onEditMember: (memberId: string, name: string, teamId: string) => void;
@@ -23,6 +37,7 @@ export function TeamsMembersView({
   showHindi,
   isAdmin,
   onAddTeam,
+  onUpdateTeamMentor,
   onDeleteTeam,
   onAddMember,
   onEditMember,
@@ -30,11 +45,21 @@ export function TeamsMembersView({
   onLoadSample,
 }: TeamsMembersViewProps) {
   const [teamName, setTeamName] = useState('');
+  const [teamMentorName, setTeamMentorName] = useState('');
   const [teamError, setTeamError] = useState('');
 
   const [memberName, setMemberName] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState('');
   const [memberError, setMemberError] = useState('');
+
+  const [teamActiveTab, setTeamActiveTab] = useState<
+    Record<string, 'members' | 'mentor'>
+  >({});
+  const [editingMentorTeamId, setEditingMentorTeamId] = useState<string | null>(
+    null
+  );
+  const [editMentorName, setEditMentorName] = useState('');
+  const [editMentorNote, setEditMentorNote] = useState('');
 
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -63,9 +88,21 @@ export function TeamsMembersView({
       setTeamError('A team with this name already exists.');
       return;
     }
-    onAddTeam(trimmed);
+    onAddTeam(trimmed, teamMentorName.trim());
     setTeamName('');
+    setTeamMentorName('');
     setTeamError('');
+  };
+
+  const startEditingMentor = (team: Team) => {
+    setEditingMentorTeamId(team.id);
+    setEditMentorName(team.mentorName ?? '');
+    setEditMentorNote(team.mentorNote ?? '');
+  };
+
+  const saveMentorEdit = (teamId: string) => {
+    onUpdateTeamMentor(teamId, editMentorName.trim(), editMentorNote.trim());
+    setEditingMentorTeamId(null);
   };
 
   const handleMemberSubmit = (e: FormEvent) => {
@@ -117,35 +154,53 @@ export function TeamsMembersView({
       {isAdmin && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Add Team Card */}
-          <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6">
+          <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-4 sm:p-6">
             <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
               {formatBi(LABELS.teamsSection.addTeam, showHindi)}
             </h2>
             <form onSubmit={handleTeamSubmit} className="mt-4 space-y-4">
-              <div>
-                <label
-                  htmlFor="new-team-name"
-                  className="block text-sm font-medium text-[#8A97B2]"
-                >
-                  {formatBi(LABELS.teamsSection.teamName, showHindi)}
-                </label>
-                <input
-                  id="new-team-name"
-                  type="text"
-                  value={teamName}
-                  onChange={(e) => {
-                    setTeamName(e.target.value);
-                    if (teamError) setTeamError('');
-                  }}
-                  placeholder={LABELS.teamsSection.teamPlaceholder.en}
-                  className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
-                />
-                {teamError && (
-                  <p className="mt-1.5 text-sm text-[#F87171]" role="alert">
-                    {teamError}
-                  </p>
-                )}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="new-team-name"
+                    className="block text-sm font-medium text-[#8A97B2]"
+                  >
+                    {formatBi(LABELS.teamsSection.teamName, showHindi)}
+                  </label>
+                  <input
+                    id="new-team-name"
+                    type="text"
+                    value={teamName}
+                    onChange={(e) => {
+                      setTeamName(e.target.value);
+                      if (teamError) setTeamError('');
+                    }}
+                    placeholder={LABELS.teamsSection.teamPlaceholder.en}
+                    className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-team-mentor"
+                    className="block text-sm font-medium text-[#8A97B2]"
+                  >
+                    {formatBi(LABELS.teamsSection.mentorName, showHindi)}
+                  </label>
+                  <input
+                    id="new-team-mentor"
+                    type="text"
+                    value={teamMentorName}
+                    onChange={(e) => setTeamMentorName(e.target.value)}
+                    placeholder={LABELS.teamsSection.mentorPlaceholder.en}
+                    className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                  />
+                </div>
               </div>
+              {teamError && (
+                <p className="text-sm text-[#F87171]" role="alert">
+                  {teamError}
+                </p>
+              )}
               <button
                 type="submit"
                 className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:w-auto whitespace-nowrap"
@@ -157,7 +212,7 @@ export function TeamsMembersView({
           </section>
 
           {/* Add Member Card */}
-          <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6">
+          <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-4 sm:p-6">
             <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
               {formatBi(LABELS.membersSection.addMember, showHindi)}
             </h2>
@@ -272,28 +327,40 @@ export function TeamsMembersView({
                 0
               );
 
+              const activeTeamPanel = teamActiveTab[team.id] ?? 'members';
+              const hasMentor = Boolean(team.mentorName?.trim());
+              const isEditingThisMentor = isAdmin && editingMentorTeamId === team.id;
+
               return (
                 <div
                   key={team.id}
                   className="overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33]"
                 >
                   {/* Team Header Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1F2D4A] bg-[#0E182B] px-5 py-4">
-                    <div className="flex items-center gap-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2D4A] bg-[#0E182B] px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
+                    <div className="flex min-w-0 items-center gap-3.5">
                       <TeamCrest name={team.name} size="md" />
-                      <div>
-                        <h3 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+                      <div className="min-w-0">
+                        <h3 className="truncate font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
                           {team.name}
                         </h3>
-                        <p className="mt-0.5 text-sm text-[#8A97B2] tabular-nums">
-                          {teamMembers.length}{' '}
-                          {teamMembers.length === 1 ? 'member' : 'members'}
-                          <span className="mx-2" aria-hidden="true">
-                            ·
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-[#8A97B2] tabular-nums">
+                          <span>
+                            {teamMembers.length}{' '}
+                            {teamMembers.length === 1 ? 'member' : 'members'}
                           </span>
+                          <span aria-hidden="true">·</span>
                           <span className="font-mono font-semibold text-[#C6F432]">
                             {teamPoints} {LABELS.actions.pts.en}
                           </span>
+                          {hasMentor && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate text-[#F2F5FA]">
+                                Mentor: {team.mentorName?.trim()}
+                              </span>
+                            </>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -309,9 +376,171 @@ export function TeamsMembersView({
                     )}
                   </div>
 
-                  {/* Team Members List */}
-                  {teamMembers.length === 0 ? (
-                    <div className="px-5 py-5 text-sm text-[#8A97B2]">
+                  {/* Per-Team Tabs: Members | Mentor */}
+                  <div
+                    role="tablist"
+                    aria-label={`${team.name} sections`}
+                    className="flex border-b border-[#1F2D4A] bg-[#0E182B]/60 px-4 sm:px-5"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTeamPanel === 'members'}
+                      onClick={() =>
+                        setTeamActiveTab((prev) => ({
+                          ...prev,
+                          [team.id]: 'members',
+                        }))
+                      }
+                      className={`inline-flex min-h-[42px] items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${
+                        activeTeamPanel === 'members'
+                          ? 'border-[#C6F432] text-[#C6F432]'
+                          : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
+                      }`}
+                    >
+                      <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {formatBi(LABELS.membersSection.heading, showHindi)} (
+                        {teamMembers.length})
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTeamPanel === 'mentor'}
+                      onClick={() =>
+                        setTeamActiveTab((prev) => ({
+                          ...prev,
+                          [team.id]: 'mentor',
+                        }))
+                      }
+                      className={`inline-flex min-h-[42px] items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${
+                        activeTeamPanel === 'mentor'
+                          ? 'border-[#C6F432] text-[#C6F432]'
+                          : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
+                      }`}
+                    >
+                      <GraduationCap
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{formatBi(LABELS.teamsSection.mentorTab, showHindi)}</span>
+                    </button>
+                  </div>
+
+                  {/* Team Panel Content */}
+                  {activeTeamPanel === 'mentor' ? (
+                    <div className="bg-[#111C33] p-4 sm:p-5">
+                      {isEditingThisMentor ? (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label
+                                htmlFor={`edit-mentor-name-${team.id}`}
+                                className="block text-xs font-medium text-[#8A97B2]"
+                              >
+                                {formatBi(LABELS.teamsSection.mentorName, showHindi)}
+                              </label>
+                              <input
+                                id={`edit-mentor-name-${team.id}`}
+                                type="text"
+                                value={editMentorName}
+                                onChange={(e) => setEditMentorName(e.target.value)}
+                                placeholder={LABELS.teamsSection.mentorPlaceholder.en}
+                                className="mt-1 min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:text-sm"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor={`edit-mentor-note-${team.id}`}
+                                className="block text-xs font-medium text-[#8A97B2]"
+                              >
+                                {formatBi(LABELS.teamsSection.mentorNote, showHindi)}
+                              </label>
+                              <input
+                                id={`edit-mentor-note-${team.id}`}
+                                type="text"
+                                value={editMentorNote}
+                                onChange={(e) => setEditMentorNote(e.target.value)}
+                                placeholder={
+                                  LABELS.teamsSection.mentorNotePlaceholder.en
+                                }
+                                className="mt-1 min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:text-sm"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => saveMentorEdit(team.id)}
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[8px] bg-[#C6F432] px-4 py-2 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] whitespace-nowrap"
+                            >
+                              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>{LABELS.actions.save.en}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingMentorTeamId(null)}
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap"
+                            >
+                              <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>{LABELS.actions.cancel.en}</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[#1F2D4A] bg-[#0B1426]">
+                              <GraduationCap
+                                className={`h-5 w-5 ${
+                                  hasMentor ? 'text-[#C6F432]' : 'text-[#8A97B2]'
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold tracking-wider text-[#8A97B2]">
+                                {formatBi(LABELS.teamsSection.mentorName, showHindi)}
+                              </p>
+                              {hasMentor ? (
+                                <>
+                                  <p className="mt-0.5 text-lg font-semibold text-[#F2F5FA]">
+                                    {team.mentorName?.trim()}
+                                  </p>
+                                  {team.mentorNote?.trim() && (
+                                    <p className="mt-0.5 text-sm text-[#8A97B2]">
+                                      {team.mentorNote.trim()}
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <p className="mt-0.5 text-sm text-[#8A97B2]">
+                                  {formatBi(LABELS.teamsSection.noMentor, showHindi)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => startEditingMentor(team)}
+                              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#C6F432] hover:text-[#C6F432] sm:w-auto whitespace-nowrap shrink-0"
+                            >
+                              <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>
+                                {hasMentor
+                                  ? formatBi(LABELS.teamsSection.editMentor, showHindi)
+                                  : formatBi(LABELS.teamsSection.assignMentor, showHindi)}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : teamMembers.length === 0 ? (
+                    <div className="px-4 py-5 text-sm text-[#8A97B2] sm:px-5">
                       {formatBi(LABELS.membersSection.noMembers, showHindi)}
                     </div>
                   ) : (
@@ -327,7 +556,7 @@ export function TeamsMembersView({
                         const isEditing = isAdmin && editingMemberId === member.id;
 
                         return (
-                          <li key={member.id} className="bg-[#111C33] px-5 py-3.5">
+                          <li key={member.id} className="bg-[#111C33] px-4 py-3.5 sm:px-5">
                             {isEditing ? (
                               <div className="space-y-3">
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -398,11 +627,11 @@ export function TeamsMembersView({
                                 </div>
 
                                 {isAdmin && (
-                                  <div className="flex items-center gap-2 shrink-0">
+                                  <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center shrink-0">
                                     <button
                                       type="button"
                                       onClick={() => startEditingMember(member)}
-                                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap"
+                                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:min-h-[40px] whitespace-nowrap"
                                     >
                                       <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                       <span>{LABELS.actions.edit.en}</span>
@@ -410,7 +639,7 @@ export function TeamsMembersView({
                                     <button
                                       type="button"
                                       onClick={() => setPendingDeleteMember(member)}
-                                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap"
+                                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:min-h-[40px] whitespace-nowrap"
                                     >
                                       <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                       <span>{LABELS.actions.remove.en}</span>
