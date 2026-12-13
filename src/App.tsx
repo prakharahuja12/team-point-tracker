@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { Languages, LogOut, RotateCcw, Shield } from 'lucide-react';
+import { KeyRound, Languages, LogOut, RotateCcw, Shield } from 'lucide-react';
 import { AdminAuthModal } from './components/AdminAuthModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { LeagueSummaryStrip } from './components/LeagueSummaryStrip';
@@ -20,13 +20,18 @@ import {
   deleteTeamInDb,
   editMemberInDb,
   editTaskInDb,
+  linkAdminCodeWithGoogle,
   loadSampleDataInDb,
   markCompletedInDb,
+  refreshAdminVerification,
+  resendAdminVerificationEmail,
   resetAllInDb,
-  signInAdminWithGoogle,
+  setupAdminCodeFirstTime,
+  signInAdminWithCode,
   signOutAdmin,
   subscribeToTrackerData,
   undoCompletedInDb,
+  updateAdminCode,
 } from './firebase';
 import { LABELS, formatBi } from './labels';
 import {
@@ -150,9 +155,9 @@ export default function App() {
     setActiveTab(tab);
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleSignInWithCode = async (code: string) => {
     setActionError('');
-    const user = await signInAdminWithGoogle();
+    const user = await signInAdminWithCode(code);
     const adminStatus = await checkIsUserAdmin(user);
     setAuthUser(user);
     setIsAdmin(adminStatus);
@@ -160,6 +165,56 @@ export default function App() {
       setAuthModalOpen(false);
       setStatusNotice('Logged in to Admin Panel.');
     }
+  };
+
+  const handleSetupCodeFirstTime = async (code: string): Promise<boolean> => {
+    setActionError('');
+    const { user, needsVerification } = await setupAdminCodeFirstTime(code);
+    setAuthUser(user);
+    if (!needsVerification) {
+      const adminStatus = await checkIsUserAdmin(user);
+      setIsAdmin(adminStatus);
+      if (adminStatus) {
+        setAuthModalOpen(false);
+        setStatusNotice('Admin Access Code saved and logged in.');
+      }
+    }
+    return needsVerification;
+  };
+
+  const handleLinkCodeWithGoogle = async (code: string) => {
+    setActionError('');
+    const user = await linkAdminCodeWithGoogle(code);
+    const adminStatus = await checkIsUserAdmin(user);
+    setAuthUser(user);
+    setIsAdmin(adminStatus);
+    if (adminStatus) {
+      setAuthModalOpen(false);
+      setStatusNotice('Admin Access Code linked and logged in.');
+    }
+  };
+
+  const handleUpdateCode = async (newCode: string) => {
+    setActionError('');
+    await updateAdminCode(newCode);
+    setStatusNotice('Admin Access Code updated.');
+  };
+
+  const handleResendVerification = async () => {
+    await resendAdminVerificationEmail();
+  };
+
+  const handleCheckVerification = async (): Promise<boolean> => {
+    const refreshed = await refreshAdminVerification();
+    setAuthUser(refreshed);
+    const adminStatus = await checkIsUserAdmin(refreshed);
+    setIsAdmin(adminStatus);
+    if (adminStatus) {
+      setAuthModalOpen(false);
+      setStatusNotice('Email verified. Logged in to Admin Panel.');
+      return true;
+    }
+    return false;
   };
 
   const handleAdminLogout = async () => {
@@ -383,19 +438,31 @@ export default function App() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowHindi((prev) => !prev)}
-            aria-pressed={showHindi}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] ${
-              showHindi
-                ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
-                : 'border-[#1F2D4A] bg-[#111C33] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
-            }`}
-          >
-            <Languages className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{showHindi ? 'हिंदी: On' : 'हिंदी Labels'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432]"
+              >
+                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{formatBi(LABELS.panel.changePassword, showHindi)}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowHindi((prev) => !prev)}
+              aria-pressed={showHindi}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] ${
+                showHindi
+                  ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
+                  : 'border-[#1F2D4A] bg-[#111C33] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
+              }`}
+            >
+              <Languages className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{showHindi ? 'हिंदी: On' : 'हिंदी Labels'}</span>
+            </button>
+          </div>
         </div>
 
         {actionError && (
@@ -525,7 +592,12 @@ export default function App() {
         authUser={authUser}
         isAdmin={isAdmin}
         showHindi={showHindi}
-        onGoogleSignIn={handleGoogleSignIn}
+        onSignInWithCode={handleSignInWithCode}
+        onSetupCodeFirstTime={handleSetupCodeFirstTime}
+        onLinkCodeWithGoogle={handleLinkCodeWithGoogle}
+        onUpdateCode={handleUpdateCode}
+        onResendVerification={handleResendVerification}
+        onCheckVerification={handleCheckVerification}
         onSignOut={handleAdminLogout}
         onClose={() => setAuthModalOpen(false)}
       />

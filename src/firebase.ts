@@ -1,10 +1,16 @@
 import { initializeApp } from 'firebase/app';
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   User,
+  createUserWithEmailAndPassword,
   getAuth,
+  linkWithCredential,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
 } from 'firebase/auth';
 import {
   collection,
@@ -119,6 +125,97 @@ function sanitizeText(value: string, maxLen: number): string {
 export async function signInAdminWithGoogle(): Promise<User> {
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
+}
+
+export async function signInAdminWithCode(code: string): Promise<User> {
+  const result = await signInWithEmailAndPassword(
+    auth,
+    BOOTSTRAPPED_ADMIN_EMAIL,
+    code
+  );
+  return result.user;
+}
+
+export async function setupAdminCodeFirstTime(
+  code: string
+): Promise<{ user: User; needsVerification: boolean }> {
+  const result = await createUserWithEmailAndPassword(
+    auth,
+    BOOTSTRAPPED_ADMIN_EMAIL,
+    code
+  );
+  if (!result.user.emailVerified) {
+    await sendEmailVerification(result.user);
+    return { user: result.user, needsVerification: true };
+  }
+  return { user: result.user, needsVerification: false };
+}
+
+export async function linkAdminCodeWithGoogle(code: string): Promise<User> {
+  const result = await signInWithPopup(auth, googleProvider);
+  const user = result.user;
+  if (user.email?.toLowerCase() !== BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+    throw new Error(
+      `Please select ${BOOTSTRAPPED_ADMIN_EMAIL} to link your Admin Access Code.`
+    );
+  }
+  const hasPasswordProvider = user.providerData.some(
+    (p) => p.providerId === 'password'
+  );
+  if (hasPasswordProvider) {
+    await updatePassword(user, code);
+  } else {
+    const credential = EmailAuthProvider.credential(
+      BOOTSTRAPPED_ADMIN_EMAIL,
+      code
+    );
+    try {
+      await linkWithCredential(user, credential);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('provider-already-linked')) {
+        await updatePassword(user, code);
+      } else {
+        throw err;
+      }
+    }
+  }
+  return user;
+}
+
+export async function updateAdminCode(newCode: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('You must be signed in as Admin to change the access code.');
+  }
+  const hasPasswordProvider = user.providerData.some(
+    (p) => p.providerId === 'password'
+  );
+  if (hasPasswordProvider) {
+    await updatePassword(user, newCode);
+  } else {
+    const credential = EmailAuthProvider.credential(
+      BOOTSTRAPPED_ADMIN_EMAIL,
+      newCode
+    );
+    await linkWithCredential(user, credential);
+  }
+}
+
+export async function resendAdminVerificationEmail(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Please sign in with your access code first.');
+  }
+  await sendEmailVerification(user);
+}
+
+export async function refreshAdminVerification(): Promise<User | null> {
+  const user = auth.currentUser;
+  if (!user) return null;
+  await user.reload();
+  await user.getIdToken(true);
+  return auth.currentUser;
 }
 
 export async function signOutAdmin(): Promise<void> {

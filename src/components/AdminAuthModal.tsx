@@ -1,16 +1,91 @@
-import { useEffect, useState } from 'react';
-import { LogOut, Shield } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  MailCheck,
+  Shield,
+} from 'lucide-react';
 import { User } from 'firebase/auth';
+import { BOOTSTRAPPED_ADMIN_EMAIL } from '../firebase';
 import { LABELS, formatBi } from '../labels';
+
+type ModalMode = 'login' | 'setup';
 
 interface AdminAuthModalProps {
   open: boolean;
   authUser: User | null;
   isAdmin: boolean;
   showHindi: boolean;
-  onGoogleSignIn: () => Promise<void>;
+  onSignInWithCode: (code: string) => Promise<void>;
+  onSetupCodeFirstTime: (code: string) => Promise<boolean>;
+  onLinkCodeWithGoogle: (code: string) => Promise<void>;
+  onUpdateCode: (newCode: string) => Promise<void>;
+  onResendVerification: () => Promise<void>;
+  onCheckVerification: () => Promise<boolean>;
   onSignOut: () => Promise<void>;
   onClose: () => void;
+}
+
+function mapFirebaseAuthError(err: unknown): {
+  message: string;
+  needsGoogleLink?: boolean;
+} {
+  const msg = err instanceof Error ? err.message : String(err);
+
+  if (msg.includes('operation-not-allowed')) {
+    return {
+      message:
+        'Email/Password sign-in is not enabled yet. In Firebase Console (project reliable-victor-0lhpf) → Authentication → Sign-in method, enable Email/Password, then try again.',
+    };
+  }
+  if (msg.includes('email-already-in-use')) {
+    return {
+      message:
+        'Your admin account already exists via Google. Click "Link Code via Google (One Time)" below to attach this code—after that you can log in with only your code.',
+      needsGoogleLink: true,
+    };
+  }
+  if (
+    msg.includes('invalid-credential') ||
+    msg.includes('wrong-password') ||
+    msg.includes('user-not-found')
+  ) {
+    return {
+      message:
+        'Incorrect access code. If you have not set up a code yet, click "First time? Set up Admin Access Code" below.',
+    };
+  }
+  if (msg.includes('weak-password')) {
+    return {
+      message: 'Please choose an access code with at least 6 characters.',
+    };
+  }
+  if (msg.includes('too-many-requests')) {
+    return {
+      message: 'Too many attempts. Please wait a minute and try again.',
+    };
+  }
+  if (msg.includes('requires-recent-login')) {
+    return {
+      message:
+        'For security, please log out and log back in before changing your access code.',
+    };
+  }
+  if (msg.includes('popup-closed-by-user')) {
+    return {
+      message: 'Google window was closed before finishing setup.',
+    };
+  }
+  if (msg.includes('popup-blocked')) {
+    return {
+      message:
+        'Popup was blocked by your browser. Please allow popups and try again.',
+    };
+  }
+  return { message: msg || 'Authentication failed. Please try again.' };
 }
 
 export function AdminAuthModal({
@@ -18,17 +93,34 @@ export function AdminAuthModal({
   authUser,
   isAdmin,
   showHindi,
-  onGoogleSignIn,
+  onSignInWithCode,
+  onSetupCodeFirstTime,
+  onLinkCodeWithGoogle,
+  onUpdateCode,
+  onResendVerification,
+  onCheckVerification,
   onSignOut,
   onClose,
 }: AdminAuthModalProps) {
+  const [mode, setMode] = useState<ModalMode>('login');
+  const [code, setCode] = useState('');
+  const [confirmCode, setConfirmCode] = useState('');
+  const [showCode, setShowCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [showGoogleLinkOption, setShowGoogleLinkOption] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setError('');
+    setMode('login');
+    setCode('');
+    setConfirmCode('');
+    setShowCode(false);
     setBusy(false);
+    setError('');
+    setInfo('');
+    setShowGoogleLinkOption(false);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -41,21 +133,150 @@ export function AdminAuthModal({
 
   if (!open) return null;
 
-  const handleSignInClick = async () => {
+  const isPendingVerification =
+    !isAdmin &&
+    authUser !== null &&
+    !authUser.emailVerified &&
+    authUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+
+  const isOtherSignedInAccount =
+    !isAdmin &&
+    authUser !== null &&
+    !isPendingVerification &&
+    authUser.email?.toLowerCase() !== BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+
+  const handleLoginSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = code.trim();
+    if (trimmed.length < 6) {
+      setError('Please enter your Admin Access Code (at least 6 characters).');
+      return;
+    }
     setBusy(true);
     setError('');
+    setInfo('');
     try {
-      await onGoogleSignIn();
+      await onSignInWithCode(trimmed);
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Google Sign-In failed.';
-      if (msg.includes('popup-closed-by-user')) {
-        setError('Sign-in window was closed before completing login.');
-      } else if (msg.includes('popup-blocked')) {
-        setError('Sign-in popup was blocked by your browser. Please allow popups and try again.');
-      } else {
-        setError(msg);
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSetupSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = code.trim();
+    if (trimmed.length < 6) {
+      setError('Access code must be at least 6 characters long.');
+      return;
+    }
+    if (trimmed !== confirmCode.trim()) {
+      setError('Access codes do not match.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setInfo('');
+    setShowGoogleLinkOption(false);
+    try {
+      const needsVerification = await onSetupCodeFirstTime(trimmed);
+      if (needsVerification) {
+        setInfo(
+          `Verification link sent to ${BOOTSTRAPPED_ADMIN_EMAIL}. Open it once, then click "I've Verified — Continue".`
+        );
       }
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+      if (mapped.needsGoogleLink) {
+        setShowGoogleLinkOption(true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLinkWithGoogle = async () => {
+    const trimmed = code.trim();
+    if (trimmed.length < 6) {
+      setError('Access code must be at least 6 characters long.');
+      return;
+    }
+    if (trimmed !== confirmCode.trim()) {
+      setError('Access codes do not match.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await onLinkCodeWithGoogle(trimmed);
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUpdateCodeSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = code.trim();
+    if (trimmed.length < 6) {
+      setError('New access code must be at least 6 characters long.');
+      return;
+    }
+    if (trimmed !== confirmCode.trim()) {
+      setError('Access codes do not match.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await onUpdateCode(trimmed);
+      onClose();
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCheckVerificationClick = async () => {
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      const verified = await onCheckVerification();
+      if (!verified) {
+        setError(
+          `Email is not verified yet. Please click the verification link in ${BOOTSTRAPPED_ADMIN_EMAIL} first, then try again.`
+        );
+      }
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendClick = async () => {
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await onResendVerification();
+      setInfo(
+        `Verification email resent to ${BOOTSTRAPPED_ADMIN_EMAIL}. Check your inbox or spam folder.`
+      );
+    } catch (err) {
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
     } finally {
       setBusy(false);
     }
@@ -67,13 +288,12 @@ export function AdminAuthModal({
     try {
       await onSignOut();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign out.');
+      const mapped = mapFirebaseAuthError(err);
+      setError(mapped.message);
     } finally {
       setBusy(false);
     }
   };
-
-  const isSignedInNonAdmin = authUser !== null && !isAdmin;
 
   return (
     <div
@@ -88,7 +308,10 @@ export function AdminAuthModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#8A97B2]">
-          <Shield className="h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
+          <Shield
+            className="h-4 w-4 shrink-0 text-[#C6F432]"
+            aria-hidden="true"
+          />
           <span>{formatBi(LABELS.panel.adminPanel, showHindi)}</span>
         </div>
 
@@ -96,19 +319,164 @@ export function AdminAuthModal({
           id="admin-auth-modal-title"
           className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]"
         >
-          {formatBi(LABELS.panel.adminLogin, showHindi)}
+          {isAdmin
+            ? formatBi(LABELS.panel.changePassword, showHindi)
+            : isPendingVerification
+              ? 'One-Time Email Verification'
+              : mode === 'setup'
+                ? formatBi(LABELS.panel.setupCode, showHindi)
+                : formatBi(LABELS.panel.adminLogin, showHindi)}
         </h2>
 
-        {isSignedInNonAdmin ? (
+        {isAdmin ? (
+          <form onSubmit={handleUpdateCodeSubmit} className="mt-4 space-y-4">
+            <p className="text-sm leading-relaxed text-[#8A97B2]">
+              Set or update your single Admin Access Code (minimum 6 characters).
+              You can use this code on any device without signing in with Google.
+            </p>
+
+            <div>
+              <label
+                htmlFor="new-admin-code"
+                className="block text-sm font-medium text-[#8A97B2]"
+              >
+                New {formatBi(LABELS.panel.enterPassword, showHindi)}
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id="new-admin-code"
+                  type={showCode ? 'text' : 'password'}
+                  autoFocus
+                  autoComplete="new-password"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="Enter new access code (min 6 chars)"
+                  className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-10 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCode((prev) => !prev)}
+                  aria-label={showCode ? 'Hide code' : 'Show code'}
+                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                >
+                  {showCode ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirm-new-admin-code"
+                className="block text-sm font-medium text-[#8A97B2]"
+              >
+                Confirm Access Code
+              </label>
+              <input
+                id="confirm-new-admin-code"
+                type={showCode ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirmCode}
+                onChange={(e) => {
+                  setConfirmCode(e.target.value);
+                  if (error) setError('');
+                }}
+                placeholder="Re-enter access code"
+                className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+              />
+            </div>
+
+            {error && (
+              <p className="text-sm text-[#F87171]" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-start">
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap shrink-0"
+              >
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{busy ? 'Saving...' : 'Update Access Code'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap shrink-0"
+              >
+                {LABELS.actions.cancel.en}
+              </button>
+            </div>
+          </form>
+        ) : isPendingVerification ? (
           <div className="mt-3 space-y-4">
             <p className="text-sm leading-relaxed text-[#8A97B2]">
-              You are currently signed in as{' '}
+              Your Admin Access Code is saved. Click the one-time verification
+              link sent to{' '}
               <span className="font-semibold text-[#F2F5FA]">
-                {authUser.email}
+                {BOOTSTRAPPED_ADMIN_EMAIL}
               </span>
-              , which does not have Admin Panel access. You can view live
-              standings in the read-only User Panel or sign out to switch to the
-              mentor admin account.
+              , then click continue below. After this, you will only ever need
+              your access code.
+            </p>
+
+            {info && <p className="text-sm text-[#C6F432]">{info}</p>}
+            {error && (
+              <p className="text-sm text-[#F87171]" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleCheckVerificationClick}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap"
+              >
+                <MailCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {busy ? 'Checking...' : "I've Verified — Continue"}
+                </span>
+              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleResendClick}
+                  className="min-h-[40px] flex-1 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] disabled:opacity-60 whitespace-nowrap"
+                >
+                  Resend Email
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleSignOutClick}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA] disabled:opacity-60 whitespace-nowrap"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Back</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : isOtherSignedInAccount ? (
+          <div className="mt-3 space-y-4">
+            <p className="text-sm leading-relaxed text-[#8A97B2]">
+              This browser is currently signed in as{' '}
+              <span className="font-semibold text-[#F2F5FA]">
+                {authUser?.email}
+              </span>
+              , which does not have Admin access. Sign out first to log in with
+              your Admin Access Code.
             </p>
             {error && (
               <p className="text-sm text-[#F87171]" role="alert">
@@ -123,7 +491,7 @@ export function AdminAuthModal({
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Sign Out & Switch Account</span>
+                <span>Sign Out & Use Access Code</span>
               </button>
               <button
                 type="button"
@@ -134,13 +502,171 @@ export function AdminAuthModal({
               </button>
             </div>
           </div>
-        ) : (
-          <div className="mt-3 space-y-5">
+        ) : mode === 'setup' ? (
+          <form onSubmit={handleSetupSubmit} className="mt-4 space-y-4">
             <p className="text-sm leading-relaxed text-[#8A97B2]">
-              Sign in with your verified mentor Google account to edit teams,
-              manage tasks, mark completions, and sync updates live across all
-              devices. You will stay logged in until you click Log Out.
+              Choose one secret access code (at least 6 characters) to unlock
+              Admin Panel on any device without needing a Google sign-in each
+              time.
             </p>
+
+            <div>
+              <label
+                htmlFor="setup-admin-code"
+                className="block text-sm font-medium text-[#8A97B2]"
+              >
+                {formatBi(LABELS.panel.enterPassword, showHindi)}
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id="setup-admin-code"
+                  type={showCode ? 'text' : 'password'}
+                  autoFocus
+                  autoComplete="new-password"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="Create access code (min 6 chars)"
+                  className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-10 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCode((prev) => !prev)}
+                  aria-label={showCode ? 'Hide code' : 'Show code'}
+                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                >
+                  {showCode ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="setup-admin-code-confirm"
+                className="block text-sm font-medium text-[#8A97B2]"
+              >
+                Confirm Access Code
+              </label>
+              <input
+                id="setup-admin-code-confirm"
+                type={showCode ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirmCode}
+                onChange={(e) => {
+                  setConfirmCode(e.target.value);
+                  if (error) setError('');
+                }}
+                placeholder="Re-enter access code"
+                className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+              />
+            </div>
+
+            {info && <p className="text-sm text-[#C6F432]">{info}</p>}
+            {error && (
+              <p className="text-sm text-[#F87171]" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2.5 pt-1">
+              {showGoogleLinkOption ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleLinkWithGoogle}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap"
+                >
+                  <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {busy
+                      ? 'Linking...'
+                      : 'Link Code via Google (One Time)'}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap"
+                >
+                  <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {busy ? 'Setting up...' : 'Save Admin Access Code'}
+                  </span>
+                </button>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setError('');
+                    setInfo('');
+                    setShowGoogleLinkOption(false);
+                  }}
+                  className="text-sm font-medium text-[#8A97B2] hover:text-[#F2F5FA]"
+                >
+                  Back to Code Login
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-sm font-medium text-[#8A97B2] hover:text-[#F2F5FA]"
+                >
+                  {LABELS.actions.cancel.en}
+                </button>
+              </div>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={handleLoginSubmit} className="mt-4 space-y-4">
+            <p className="text-sm leading-relaxed text-[#8A97B2]">
+              Enter your Admin Access Code to edit teams, manage tasks, and mark
+              completions. You will stay logged in until you click Log Out.
+            </p>
+
+            <div>
+              <label
+                htmlFor="admin-access-code"
+                className="block text-sm font-medium text-[#8A97B2]"
+              >
+                {formatBi(LABELS.panel.enterPassword, showHindi)}
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id="admin-access-code"
+                  type={showCode ? 'text' : 'password'}
+                  autoFocus
+                  autoComplete="current-password"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="Enter your access code"
+                  className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-10 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCode((prev) => !prev)}
+                  aria-label={showCode ? 'Hide code' : 'Show code'}
+                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                >
+                  {showCode ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
 
             {error && (
               <p className="text-sm text-[#F87171]" role="alert">
@@ -148,15 +674,14 @@ export function AdminAuthModal({
               </p>
             )}
 
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-start">
+            <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-start">
               <button
-                type="button"
+                type="submit"
                 disabled={busy}
-                onClick={handleSignInClick}
                 className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] disabled:opacity-60 whitespace-nowrap shrink-0"
               >
-                <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{busy ? 'Signing in...' : 'Sign in with Google'}</span>
+                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{busy ? 'Checking...' : LABELS.panel.login.en}</span>
               </button>
               <button
                 type="button"
@@ -166,7 +691,24 @@ export function AdminAuthModal({
                 {LABELS.actions.cancel.en}
               </button>
             </div>
-          </div>
+
+            <div className="border-t border-[#1F2D4A] pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('setup');
+                  setCode('');
+                  setConfirmCode('');
+                  setError('');
+                  setInfo('');
+                  setShowGoogleLinkOption(false);
+                }}
+                className="text-sm font-medium text-[#8A97B2] hover:text-[#C6F432]"
+              >
+                First time? Set up Admin Access Code
+              </button>
+            </div>
+          </form>
         )}
       </div>
     </div>
