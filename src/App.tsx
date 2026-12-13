@@ -4,7 +4,6 @@ import {
   Award,
   CheckSquare,
   KeyRound,
-  Languages,
   ListChecks,
   LogOut,
   RotateCcw,
@@ -50,8 +49,6 @@ import {
   computeMemberLeaderboard,
   computeTeamLeaderboard,
   getEmptyData,
-  loadHindiPreference,
-  saveHindiPreference,
 } from './storage';
 import { TabId, TaskPointsMode, TrackerData } from './types';
 
@@ -99,17 +96,13 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('member-leaderboard');
-  const [showHindi, setShowHindi] = useState<boolean>(() => loadHindiPreference());
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
   const [actionError, setActionError] = useState('');
 
+  const showHindi = false;
   const visibleTabs = isAdmin ? ADMIN_TABS : USER_TABS;
-
-  useEffect(() => {
-    saveHindiPreference(showHindi);
-  }, [showHindi]);
 
   useEffect(() => {
     if (!statusNotice) return;
@@ -415,7 +408,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 text-left sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 text-left sm:px-6 sm:pt-8 lg:pb-8">
         {/* Workspace Utility Row */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-sm text-[#8A97B2]">
@@ -444,31 +437,16 @@ export default function App() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432]"
-              >
-                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{formatBi(LABELS.panel.changePassword, showHindi)}</span>
-              </button>
-            )}
+          {isAdmin && (
             <button
               type="button"
-              onClick={() => setShowHindi((prev) => !prev)}
-              aria-pressed={showHindi}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] ${
-                showHindi
-                  ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
-                  : 'border-[#1F2D4A] bg-[#111C33] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
-              }`}
+              onClick={() => setAuthModalOpen(true)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432]"
             >
-              <Languages className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{showHindi ? 'हिंदी: On' : 'हिंदी Labels'}</span>
+              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{LABELS.panel.changePassword.en}</span>
             </button>
-          </div>
+          )}
         </div>
 
         {actionError && (
@@ -561,13 +539,10 @@ export default function App() {
         )}
       </main>
 
-      {/* Scoreboard Footer (with bottom spacing on mobile for fixed nav bar) */}
-      <footer className="border-t border-[#1F2D4A] bg-[#111C33] pb-20 lg:pb-0">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-sm text-[#8A97B2]">
-            {formatBi(LABELS.footer.savedLocally, showHindi)}
-          </p>
-          {isAdmin && (
+      {/* Admin Footer Actions */}
+      {isAdmin && (
+        <footer className="border-t border-[#1F2D4A] bg-[#111C33] pb-20 lg:pb-0">
+          <div className="mx-auto flex max-w-6xl justify-end px-4 py-5 sm:px-6">
             <button
               type="button"
               onClick={() => setResetModalOpen(true)}
@@ -576,9 +551,9 @@ export default function App() {
               <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{formatBi(LABELS.actions.resetAll, showHindi)}</span>
             </button>
-          )}
-        </div>
-      </footer>
+          </div>
+        </footer>
+      )}
 
       {/* Mobile / Tablet Fixed Bottom Navigation Bar */}
       <nav
