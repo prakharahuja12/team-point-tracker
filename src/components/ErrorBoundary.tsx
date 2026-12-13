@@ -32,22 +32,22 @@ export class ErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#0B1426] p-6 text-[#F2F5FA]">
-          <div className="w-full max-w-lg rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left">
-            <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+        <div className="flex min-h-screen items-center justify-center p-6 text-slate-900">
+          <div className="glass-panel w-full max-w-lg rounded-2xl p-6 text-left">
+            <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900">
               Unable to load Team Points Tracker
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#8A97B2]">
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
               A database or runtime error interrupted the app. Please reload the
               page and try again.
             </p>
-            <p className="mt-3 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] p-3 font-mono text-xs text-[#F87171] break-words">
+            <p className="mt-3 rounded-xl border border-red-200/80 bg-red-50/75 p-3 font-mono text-xs text-red-700 break-words">
               {this.state.errorMessage}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424]"
+              className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700"
             >
               Reload App
             </button>

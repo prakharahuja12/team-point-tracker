@@ -47,17 +47,17 @@ export function MarkCompletionView({
 
   if (data.members.length === 0) {
     return (
-      <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left">
-        <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+      <section className="glass-panel rounded-2xl p-6 text-left">
+        <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900">
           {formatBi(LABELS.completionSection.heading, showHindi)}
         </h2>
-        <p className="mt-2 text-sm text-[#8A97B2]">
+        <p className="mt-2 text-sm text-slate-600">
           Add at least one team and member before marking completed tasks.
         </p>
         <button
           type="button"
           onClick={() => onNavigateTab('teams')}
-          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] whitespace-nowrap"
+          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 whitespace-nowrap"
         >
           Go to {LABELS.tabs.teams.en}
         </button>
@@ -67,17 +67,17 @@ export function MarkCompletionView({
 
   if (data.tasks.length === 0) {
     return (
-      <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left">
-        <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+      <section className="glass-panel rounded-2xl p-6 text-left">
+        <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900">
           {formatBi(LABELS.completionSection.heading, showHindi)}
         </h2>
-        <p className="mt-2 text-sm text-[#8A97B2]">
+        <p className="mt-2 text-sm text-slate-600">
           Add at least one task before marking completions for members.
         </p>
         <button
           type="button"
           onClick={() => onNavigateTab('tasks')}
-          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] whitespace-nowrap"
+          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 whitespace-nowrap"
         >
           Go to {LABELS.tabs.tasks.en}
         </button>
@@ -172,13 +172,13 @@ export function MarkCompletionView({
       {/* Header & Description */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-[#F2F5FA]">
+          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900">
             {formatBi(LABELS.completionSection.heading, showHindi)}
           </h2>
-          <p className="mt-1 text-sm text-[#8A97B2]">
+          <p className="mt-1 text-sm text-slate-600">
             Click any member below to open their task list and mark completions.
             {showHindi && (
-              <span className="mt-0.5 block text-[#8A97B2]">
+              <span className="mt-0.5 block text-slate-600">
                 कार्य सूची खोलने के लिए किसी भी सदस्य पर क्लिक करें।
               </span>
             )}
@@ -189,16 +189,16 @@ export function MarkCompletionView({
           <button
             type="button"
             onClick={handleToggleAllFiltered}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+            className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap shrink-0"
           >
             {allFilteredExpanded ? (
               <>
-                <ChevronUp className="h-4 w-4 shrink-0 text-[#8A97B2]" aria-hidden="true" />
+                <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                 <span>Collapse All</span>
               </>
             ) : (
               <>
-                <ChevronDown className="h-4 w-4 shrink-0 text-[#8A97B2]" aria-hidden="true" />
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                 <span>Expand All</span>
               </>
             )}
@@ -207,7 +207,7 @@ export function MarkCompletionView({
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col gap-3 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div className="glass-panel flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div
           className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           role="group"
@@ -216,10 +216,10 @@ export function MarkCompletionView({
           <button
             type="button"
             onClick={() => setSelectedTeamId('all')}
-            className={`min-h-[40px] rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 ${
               effectiveTeamFilter === 'all'
-                ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
-                : 'border-[#1F2D4A] bg-[#0B1426] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
+                ? 'border-blue-300 bg-blue-50/90 text-blue-700'
+                : 'border-slate-200/80 bg-white/60 text-slate-600 hover:bg-white/90 hover:text-slate-900'
             }`}
           >
             {LABELS.completionSection.allTeams.en}
@@ -229,10 +229,10 @@ export function MarkCompletionView({
               key={team.id}
               type="button"
               onClick={() => setSelectedTeamId(team.id)}
-              className={`min-h-[40px] rounded-[8px] border px-3.5 py-2 text-sm font-medium whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 ${
                 effectiveTeamFilter === team.id
-                  ? 'border-[#8A97B2] bg-[#182744] text-[#F2F5FA]'
-                  : 'border-[#1F2D4A] bg-[#0B1426] text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA]'
+                  ? 'border-blue-300 bg-blue-50/90 text-blue-700'
+                  : 'border-slate-200/80 bg-white/60 text-slate-600 hover:bg-white/90 hover:text-slate-900'
               }`}
             >
               {team.name}
@@ -242,7 +242,7 @@ export function MarkCompletionView({
 
         <div className="relative w-full sm:w-64 shrink-0">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A97B2]"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
           />
           <input
@@ -255,14 +255,14 @@ export function MarkCompletionView({
                 : LABELS.completionSection.searchMember.en
             }
             aria-label="Search member"
-            className="min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-9 pr-3 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:min-h-[40px] sm:text-sm"
+            className="glass-input min-h-[44px] w-full rounded-xl pl-9 pr-3 text-base sm:min-h-[40px] sm:text-sm"
           />
         </div>
       </div>
 
       {/* Collapsible Member List */}
       {filteredMembers.length === 0 ? (
-        <div className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left text-sm text-[#8A97B2]">
+        <div className="glass-panel rounded-2xl p-6 text-left text-sm text-slate-600">
           No members match your current filter.
         </div>
       ) : (
@@ -288,27 +288,27 @@ export function MarkCompletionView({
             return (
               <section
                 key={member.id}
-                className="overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33]"
+                className="glass-panel overflow-hidden rounded-2xl"
               >
                 {/* Clickable Member Row */}
                 <button
                   type="button"
                   onClick={() => toggleMemberExpanded(member.id)}
                   aria-expanded={isExpanded}
-                  className={`block w-full px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] sm:px-5 sm:py-4 ${
+                  className={`block w-full px-4 py-3.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 sm:px-5 sm:py-4 ${
                     isExpanded
-                      ? 'border-b border-[#1F2D4A] bg-[#0E182B]'
-                      : 'bg-[#111C33] hover:bg-[#15223D]'
+                      ? 'border-b border-slate-200/75 bg-white/55'
+                      : 'bg-white/25 hover:bg-white/55'
                   }`}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                       <TeamCrest name={teamName} size="sm" />
                       <div className="min-w-0">
-                        <h3 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-[#F2F5FA] sm:text-2xl">
+                        <h3 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-slate-900 sm:text-2xl">
                           {member.name}
                         </h3>
-                        <p className="mt-0.5 truncate text-xs text-[#8A97B2] tabular-nums sm:text-sm">
+                        <p className="mt-0.5 truncate text-xs text-slate-600 tabular-nums sm:text-sm">
                           <span>{teamName}</span>
                           <span className="mx-1.5 sm:mx-2" aria-hidden="true">
                             ·
@@ -322,10 +322,10 @@ export function MarkCompletionView({
                     </div>
 
                     <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end sm:gap-4 shrink-0">
-                      <span className="font-mono text-lg font-bold text-[#C6F432] tabular-nums whitespace-nowrap sm:text-xl">
+                      <span className="font-mono text-lg font-bold text-blue-700 tabular-nums whitespace-nowrap sm:text-xl">
                         {totalPoints} {LABELS.actions.pts.en}
                       </span>
-                      <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-1.5 text-xs font-semibold text-[#F2F5FA] whitespace-nowrap">
+                      <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/75 px-3 py-1.5 text-xs font-semibold text-slate-800 whitespace-nowrap">
                         <span>
                           {isExpanded
                             ? showHindi
@@ -337,12 +337,12 @@ export function MarkCompletionView({
                         </span>
                         {isExpanded ? (
                           <ChevronUp
-                            className="h-4 w-4 shrink-0 text-[#C6F432]"
+                            className="h-4 w-4 shrink-0 text-blue-600"
                             aria-hidden="true"
                           />
                         ) : (
                           <ChevronDown
-                            className="h-4 w-4 shrink-0 text-[#8A97B2]"
+                            className="h-4 w-4 shrink-0 text-slate-500"
                             aria-hidden="true"
                           />
                         )}
@@ -351,11 +351,11 @@ export function MarkCompletionView({
                   </div>
 
                   <div
-                    className="mt-3 h-1.5 w-full overflow-hidden rounded-[8px] bg-[#0B1426]"
+                    className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full bg-[#C6F432]"
+                      className="h-full rounded-full bg-blue-600"
                       style={{ width: `${progressPct}%` }}
                     />
                   </div>
@@ -363,7 +363,7 @@ export function MarkCompletionView({
 
                 {/* Tasks Rows (Shown only when expanded) */}
                 {isExpanded && (
-                  <ul className="divide-y divide-[#1F2D4A]">
+                  <ul className="divide-y divide-slate-200/70">
                     {data.tasks.map((task) => {
                       const isCompleted = completedSet.has(task.id);
                       const variable = isVariableTask(task);
@@ -380,23 +380,23 @@ export function MarkCompletionView({
                         <li
                           key={task.id}
                           className={`flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                            isCompleted ? 'bg-[#15223D]' : 'bg-[#111C33]'
+                            isCompleted ? 'bg-emerald-50/50' : 'bg-white/25'
                           }`}
                         >
                           <div className="min-w-0">
-                            <p className="text-base font-semibold text-[#F2F5FA]">
+                            <p className="text-base font-semibold text-slate-900">
                               {task.name}
                             </p>
-                            <p className="text-sm text-[#8A97B2] tabular-nums">
+                            <p className="text-sm text-slate-600 tabular-nums">
                               {isCompleted ? (
                                 <>
-                                  <span className="font-mono font-semibold text-[#C6F432]">
+                                  <span className="font-mono font-semibold text-emerald-700">
                                     +{earnedPoints} {LABELS.actions.pts.en}
                                   </span>
                                   <span className="mx-2" aria-hidden="true">
                                     ·
                                   </span>
-                                  <span className="font-medium text-[#F2F5FA]">
+                                  <span className="font-medium text-emerald-800">
                                     {formatBi(
                                       LABELS.completionSection.completed,
                                       showHindi
@@ -411,14 +411,14 @@ export function MarkCompletionView({
                                   )}
                                 </span>
                               ) : (
-                                <span className="font-mono font-semibold text-[#F2F5FA]">
+                                <span className="font-mono font-semibold text-slate-800">
                                   +{task.points} {LABELS.actions.pts.en}
                                 </span>
                               )}
                             </p>
                             {rowError && !isCompleted && (
                               <p
-                                className="mt-1 text-xs text-[#F87171]"
+                                className="mt-1 text-xs font-medium text-red-600"
                                 role="alert"
                               >
                                 {rowError}
@@ -429,9 +429,9 @@ export function MarkCompletionView({
                           <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-end shrink-0">
                             {isCompleted ? (
                               <>
-                                <span className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-[#F2F5FA] whitespace-nowrap">
+                                <span className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-emerald-700 whitespace-nowrap">
                                   <Check
-                                    className="h-4 w-4 shrink-0 text-[#C6F432]"
+                                    className="h-4 w-4 shrink-0 text-emerald-600"
                                     aria-hidden="true"
                                   />
                                   <span>
@@ -443,7 +443,7 @@ export function MarkCompletionView({
                                   onClick={() =>
                                     onUndoCompleted(member.id, task.id)
                                   }
-                                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap"
+                                  className="glass-button-secondary inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap"
                                 >
                                   <RotateCcw
                                     className="h-4 w-4 shrink-0"
@@ -483,14 +483,14 @@ export function MarkCompletionView({
                                   }
                                   placeholder="Pts"
                                   aria-label={`Points for ${member.name} on ${task.name}`}
-                                  className="min-h-[44px] w-24 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 font-mono text-base text-[#F2F5FA] tabular-nums placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:text-sm"
+                                  className="glass-input min-h-[44px] w-24 rounded-xl px-3 py-2 font-mono text-base tabular-nums sm:text-sm"
                                 />
                                 <button
                                   type="button"
                                   onClick={() =>
                                     handleVariableComplete(member.id, task.id)
                                   }
-                                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-4 py-2 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:flex-initial whitespace-nowrap"
+                                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:flex-initial whitespace-nowrap"
                                 >
                                   <Check
                                     className="h-4 w-4 shrink-0"
@@ -507,7 +507,7 @@ export function MarkCompletionView({
                                 onClick={() =>
                                   onMarkCompleted(member.id, task.id)
                                 }
-                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-4 py-2 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:w-auto whitespace-nowrap"
+                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto whitespace-nowrap"
                               >
                                 <Check
                                   className="h-4 w-4 shrink-0"

@@ -154,8 +154,8 @@ export function TeamsMembersView({
       {isAdmin && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Add Team Card */}
-          <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-4 sm:p-6">
-            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+          <section className="glass-panel rounded-2xl p-4 sm:p-6">
+            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900">
               {formatBi(LABELS.teamsSection.addTeam, showHindi)}
             </h2>
             <form onSubmit={handleTeamSubmit} className="mt-4 space-y-4">
@@ -163,7 +163,7 @@ export function TeamsMembersView({
                 <div>
                   <label
                     htmlFor="new-team-name"
-                    className="block text-sm font-medium text-[#8A97B2]"
+                    className="block text-sm font-medium text-slate-600"
                   >
                     {formatBi(LABELS.teamsSection.teamName, showHindi)}
                   </label>
@@ -176,13 +176,13 @@ export function TeamsMembersView({
                       if (teamError) setTeamError('');
                     }}
                     placeholder={LABELS.teamsSection.teamPlaceholder.en}
-                    className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                    className="glass-input mt-1.5 block min-h-[44px] w-full rounded-xl px-3.5 py-2 text-base"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="new-team-mentor"
-                    className="block text-sm font-medium text-[#8A97B2]"
+                    className="block text-sm font-medium text-slate-600"
                   >
                     {formatBi(LABELS.teamsSection.mentorName, showHindi)}
                   </label>
@@ -192,18 +192,18 @@ export function TeamsMembersView({
                     value={teamMentorName}
                     onChange={(e) => setTeamMentorName(e.target.value)}
                     placeholder={LABELS.teamsSection.mentorPlaceholder.en}
-                    className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                    className="glass-input mt-1.5 block min-h-[44px] w-full rounded-xl px-3.5 py-2 text-base"
                   />
                 </div>
               </div>
               {teamError && (
-                <p className="text-sm text-[#F87171]" role="alert">
+                <p className="text-sm font-medium text-red-600" role="alert">
                   {teamError}
                 </p>
               )}
               <button
                 type="submit"
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:w-auto whitespace-nowrap"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors duration-150 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{LABELS.teamsSection.addTeam.en}</span>
@@ -212,12 +212,12 @@ export function TeamsMembersView({
           </section>
 
           {/* Add Member Card */}
-          <section className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-4 sm:p-6">
-            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+          <section className="glass-panel rounded-2xl p-4 sm:p-6">
+            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900">
               {formatBi(LABELS.membersSection.addMember, showHindi)}
             </h2>
             {data.teams.length === 0 ? (
-              <p className="mt-4 text-sm text-[#8A97B2]">
+              <p className="mt-4 text-sm text-slate-600">
                 {formatBi(LABELS.membersSection.needTeamFirst, showHindi)}
               </p>
             ) : (
@@ -226,7 +226,7 @@ export function TeamsMembersView({
                   <div>
                     <label
                       htmlFor="new-member-name"
-                      className="block text-sm font-medium text-[#8A97B2]"
+                      className="block text-sm font-medium text-slate-600"
                     >
                       {formatBi(LABELS.membersSection.memberName, showHindi)}
                     </label>
@@ -239,13 +239,13 @@ export function TeamsMembersView({
                         if (memberError) setMemberError('');
                       }}
                       placeholder={LABELS.membersSection.memberPlaceholder.en}
-                      className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                      className="glass-input mt-1.5 block min-h-[44px] w-full rounded-xl px-3.5 py-2 text-base"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="new-member-team"
-                      className="block text-sm font-medium text-[#8A97B2]"
+                      className="block text-sm font-medium text-slate-600"
                     >
                       {formatBi(LABELS.membersSection.selectTeam, showHindi)}
                     </label>
@@ -253,7 +253,7 @@ export function TeamsMembersView({
                       id="new-member-team"
                       value={effectiveTeamId}
                       onChange={(e) => setSelectedTeamId(e.target.value)}
-                      className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] focus:border-[#C6F432] focus:outline-none"
+                      className="glass-input mt-1.5 block min-h-[44px] w-full rounded-xl px-3.5 py-2 text-base"
                     >
                       {data.teams.map((team) => (
                         <option key={team.id} value={team.id}>
@@ -264,13 +264,13 @@ export function TeamsMembersView({
                   </div>
                 </div>
                 {memberError && (
-                  <p className="text-sm text-[#F87171]" role="alert">
+                  <p className="text-sm font-medium text-red-600" role="alert">
                     {memberError}
                   </p>
                 )}
                 <button
                   type="submit"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:w-auto whitespace-nowrap"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors duration-150 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto whitespace-nowrap"
                 >
                   <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{LABELS.membersSection.addMember.en}</span>
@@ -284,10 +284,10 @@ export function TeamsMembersView({
       {/* Teams & Members Roster */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-[#F2F5FA]">
+          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900">
             {formatBi(LABELS.tabs.teams, showHindi)}
           </h2>
-          <p className="font-mono text-sm text-[#8A97B2] tabular-nums">
+          <p className="font-mono text-sm text-slate-600 tabular-nums">
             {data.teams.length} {data.teams.length === 1 ? 'team' : 'teams'}
             <span className="mx-2" aria-hidden="true">
               ·
@@ -297,15 +297,15 @@ export function TeamsMembersView({
         </div>
 
         {data.teams.length === 0 ? (
-          <div className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left">
-            <p className="text-base text-[#8A97B2]">
+          <div className="glass-panel rounded-2xl p-6 text-left">
+            <p className="text-base text-slate-600">
               {formatBi(LABELS.teamsSection.noTeams, showHindi)}
             </p>
             {isAdmin && (
               <button
                 type="button"
                 onClick={onLoadSample}
-                className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap"
+                className="glass-button-secondary mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap"
               >
                 {LABELS.actions.loadSample.en}
               </button>
@@ -334,29 +334,29 @@ export function TeamsMembersView({
               return (
                 <div
                   key={team.id}
-                  className="overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33]"
+                  className="glass-panel overflow-hidden rounded-2xl"
                 >
                   {/* Team Header Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2D4A] bg-[#0E182B] px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/75 bg-white/45 px-4 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
                     <div className="flex min-w-0 items-center gap-3.5">
                       <TeamCrest name={team.name} size="md" />
                       <div className="min-w-0">
-                        <h3 className="truncate font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]">
+                        <h3 className="truncate font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900">
                           {team.name}
                         </h3>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-[#8A97B2] tabular-nums">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-slate-600 tabular-nums">
                           <span>
                             {teamMembers.length}{' '}
                             {teamMembers.length === 1 ? 'member' : 'members'}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono font-semibold text-[#C6F432]">
+                          <span className="font-mono font-semibold text-blue-700">
                             {teamPoints} {LABELS.actions.pts.en}
                           </span>
                           {hasMentor && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="truncate text-[#F2F5FA]">
+                              <span className="truncate font-medium text-slate-800">
                                 Mentor: {team.mentorName?.trim()}
                               </span>
                             </>
@@ -368,7 +368,7 @@ export function TeamsMembersView({
                       <button
                         type="button"
                         onClick={() => setPendingDeleteTeam(team)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+                        className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap shrink-0"
                       >
                         <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>{LABELS.teamsSection.deleteTeam.en}</span>
@@ -380,7 +380,7 @@ export function TeamsMembersView({
                   <div
                     role="tablist"
                     aria-label={`${team.name} sections`}
-                    className="flex border-b border-[#1F2D4A] bg-[#0E182B]/60 px-4 sm:px-5"
+                    className="flex border-b border-slate-200/75 bg-white/30 px-4 sm:px-5"
                   >
                     <button
                       type="button"
@@ -392,10 +392,10 @@ export function TeamsMembersView({
                           [team.id]: 'members',
                         }))
                       }
-                      className={`inline-flex min-h-[42px] items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${
+                      className={`inline-flex min-h-[42px] items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap ${
                         activeTeamPanel === 'members'
-                          ? 'border-[#C6F432] text-[#C6F432]'
-                          : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
+                          ? 'border-blue-600 text-blue-700'
+                          : 'border-transparent text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -414,10 +414,10 @@ export function TeamsMembersView({
                           [team.id]: 'mentor',
                         }))
                       }
-                      className={`inline-flex min-h-[42px] items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${
+                      className={`inline-flex min-h-[42px] items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap ${
                         activeTeamPanel === 'mentor'
-                          ? 'border-[#C6F432] text-[#C6F432]'
-                          : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
+                          ? 'border-blue-600 text-blue-700'
+                          : 'border-transparent text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <GraduationCap
@@ -430,14 +430,14 @@ export function TeamsMembersView({
 
                   {/* Team Panel Content */}
                   {activeTeamPanel === 'mentor' ? (
-                    <div className="bg-[#111C33] p-4 sm:p-5">
+                    <div className="bg-white/25 p-4 sm:p-5">
                       {isEditingThisMentor ? (
                         <div className="space-y-3">
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                               <label
                                 htmlFor={`edit-mentor-name-${team.id}`}
-                                className="block text-xs font-medium text-[#8A97B2]"
+                                className="block text-xs font-medium text-slate-600"
                               >
                                 {formatBi(LABELS.teamsSection.mentorName, showHindi)}
                               </label>
@@ -447,13 +447,13 @@ export function TeamsMembersView({
                                 value={editMentorName}
                                 onChange={(e) => setEditMentorName(e.target.value)}
                                 placeholder={LABELS.teamsSection.mentorPlaceholder.en}
-                                className="mt-1 min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:text-sm"
+                                className="glass-input mt-1 min-h-[44px] w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                               />
                             </div>
                             <div>
                               <label
                                 htmlFor={`edit-mentor-note-${team.id}`}
-                                className="block text-xs font-medium text-[#8A97B2]"
+                                className="block text-xs font-medium text-slate-600"
                               >
                                 {formatBi(LABELS.teamsSection.mentorNote, showHindi)}
                               </label>
@@ -465,7 +465,7 @@ export function TeamsMembersView({
                                 placeholder={
                                   LABELS.teamsSection.mentorNotePlaceholder.en
                                 }
-                                className="mt-1 min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none sm:text-sm"
+                                className="glass-input mt-1 min-h-[44px] w-full rounded-xl px-3 py-2 text-base sm:text-sm"
                               />
                             </div>
                           </div>
@@ -473,7 +473,7 @@ export function TeamsMembersView({
                             <button
                               type="button"
                               onClick={() => saveMentorEdit(team.id)}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[8px] bg-[#C6F432] px-4 py-2 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] whitespace-nowrap"
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
                             >
                               <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>{LABELS.actions.save.en}</span>
@@ -481,7 +481,7 @@ export function TeamsMembersView({
                             <button
                               type="button"
                               onClick={() => setEditingMentorTeamId(null)}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap"
+                              className="glass-button-secondary inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap"
                             >
                               <X className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span>{LABELS.actions.cancel.en}</span>
@@ -491,31 +491,31 @@ export function TeamsMembersView({
                       ) : (
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-[#1F2D4A] bg-[#0B1426]">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-white/80 shadow-xs">
                               <GraduationCap
                                 className={`h-5 w-5 ${
-                                  hasMentor ? 'text-[#C6F432]' : 'text-[#8A97B2]'
+                                  hasMentor ? 'text-blue-600' : 'text-slate-400'
                                 }`}
                                 aria-hidden="true"
                               />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold tracking-wider text-[#8A97B2]">
+                              <p className="text-xs font-semibold tracking-wider text-slate-500">
                                 {formatBi(LABELS.teamsSection.mentorName, showHindi)}
                               </p>
                               {hasMentor ? (
                                 <>
-                                  <p className="mt-0.5 text-lg font-semibold text-[#F2F5FA]">
+                                  <p className="mt-0.5 text-lg font-semibold text-slate-900">
                                     {team.mentorName?.trim()}
                                   </p>
                                   {team.mentorNote?.trim() && (
-                                    <p className="mt-0.5 text-sm text-[#8A97B2]">
+                                    <p className="mt-0.5 text-sm text-slate-600">
                                       {team.mentorNote.trim()}
                                     </p>
                                   )}
                                 </>
                               ) : (
-                                <p className="mt-0.5 text-sm text-[#8A97B2]">
+                                <p className="mt-0.5 text-sm text-slate-600">
                                   {formatBi(LABELS.teamsSection.noMentor, showHindi)}
                                 </p>
                               )}
@@ -526,7 +526,7 @@ export function TeamsMembersView({
                             <button
                               type="button"
                               onClick={() => startEditingMentor(team)}
-                              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#C6F432] hover:text-[#C6F432] sm:w-auto whitespace-nowrap shrink-0"
+                              className="glass-button-secondary inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium hover:border-blue-300 hover:text-blue-700 sm:w-auto whitespace-nowrap shrink-0"
                             >
                               <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               <span>
@@ -540,11 +540,11 @@ export function TeamsMembersView({
                       )}
                     </div>
                   ) : teamMembers.length === 0 ? (
-                    <div className="px-4 py-5 text-sm text-[#8A97B2] sm:px-5">
+                    <div className="px-4 py-5 text-sm text-slate-600 sm:px-5">
                       {formatBi(LABELS.membersSection.noMembers, showHindi)}
                     </div>
                   ) : (
-                    <ul className="divide-y divide-[#1F2D4A]">
+                    <ul className="divide-y divide-slate-200/70">
                       {teamMembers.map((member) => {
                         const points = getMemberPoints(
                           member.id,
@@ -556,7 +556,7 @@ export function TeamsMembersView({
                         const isEditing = isAdmin && editingMemberId === member.id;
 
                         return (
-                          <li key={member.id} className="bg-[#111C33] px-4 py-3.5 sm:px-5">
+                          <li key={member.id} className="bg-white/25 px-4 py-3.5 sm:px-5">
                             {isEditing ? (
                               <div className="space-y-3">
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -568,13 +568,13 @@ export function TeamsMembersView({
                                       if (editError) setEditError('');
                                     }}
                                     aria-label="Edit member name"
-                                    className="min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-sm text-[#F2F5FA] focus:border-[#C6F432] focus:outline-none"
+                                    className="glass-input min-h-[44px] w-full rounded-xl px-3 py-2 text-sm"
                                   />
                                   <select
                                     value={editTeamId}
                                     onChange={(e) => setEditTeamId(e.target.value)}
                                     aria-label="Edit member team"
-                                    className="min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-sm text-[#F2F5FA] focus:border-[#C6F432] focus:outline-none"
+                                    className="glass-input min-h-[44px] w-full rounded-xl px-3 py-2 text-sm"
                                   >
                                     {data.teams.map((t) => (
                                       <option key={t.id} value={t.id}>
@@ -584,7 +584,7 @@ export function TeamsMembersView({
                                   </select>
                                 </div>
                                 {editError && (
-                                  <p className="text-sm text-[#F87171]" role="alert">
+                                  <p className="text-sm font-medium text-red-600" role="alert">
                                     {editError}
                                   </p>
                                 )}
@@ -592,7 +592,7 @@ export function TeamsMembersView({
                                   <button
                                     type="button"
                                     onClick={() => saveMemberEdit(member.id)}
-                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] bg-[#C6F432] px-4 py-2 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] whitespace-nowrap"
+                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
                                   >
                                     <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>{LABELS.actions.save.en}</span>
@@ -600,7 +600,7 @@ export function TeamsMembersView({
                                   <button
                                     type="button"
                                     onClick={cancelMemberEdit}
-                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap"
+                                    className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap"
                                   >
                                     <X className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>{LABELS.actions.cancel.en}</span>
@@ -610,11 +610,11 @@ export function TeamsMembersView({
                             ) : (
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                  <p className="truncate text-base font-semibold text-[#F2F5FA]">
+                                  <p className="truncate text-base font-semibold text-slate-900">
                                     {member.name}
                                   </p>
-                                  <p className="text-sm text-[#8A97B2] tabular-nums">
-                                    <span className="font-mono font-semibold text-[#C6F432]">
+                                  <p className="text-sm text-slate-600 tabular-nums">
+                                    <span className="font-mono font-semibold text-blue-700">
                                       {points} {LABELS.actions.pts.en}
                                     </span>
                                     <span className="mx-2" aria-hidden="true">
@@ -631,7 +631,7 @@ export function TeamsMembersView({
                                     <button
                                       type="button"
                                       onClick={() => startEditingMember(member)}
-                                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:min-h-[40px] whitespace-nowrap"
+                                      className="glass-button-secondary inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:min-h-[40px] whitespace-nowrap"
                                     >
                                       <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                       <span>{LABELS.actions.edit.en}</span>
@@ -639,7 +639,7 @@ export function TeamsMembersView({
                                     <button
                                       type="button"
                                       onClick={() => setPendingDeleteMember(member)}
-                                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:min-h-[40px] whitespace-nowrap"
+                                      className="glass-button-secondary inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:min-h-[40px] whitespace-nowrap"
                                     >
                                       <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                       <span>{LABELS.actions.remove.en}</span>

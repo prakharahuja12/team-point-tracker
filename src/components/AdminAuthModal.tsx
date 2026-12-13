@@ -297,19 +297,19 @@ export function AdminAuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1426]/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-auth-modal-title"
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-5 text-left sm:p-6"
+        className="glass-modal max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 text-left sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#8A97B2]">
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-600">
           <Shield
-            className="h-4 w-4 shrink-0 text-[#C6F432]"
+            className="h-4 w-4 shrink-0 text-blue-600"
             aria-hidden="true"
           />
           <span>{formatBi(LABELS.panel.adminPanel, showHindi)}</span>
@@ -317,7 +317,7 @@ export function AdminAuthModal({
 
         <h2
           id="admin-auth-modal-title"
-          className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]"
+          className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900"
         >
           {isAdmin
             ? formatBi(LABELS.panel.changePassword, showHindi)
@@ -330,7 +330,7 @@ export function AdminAuthModal({
 
         {isAdmin ? (
           <form onSubmit={handleUpdateCodeSubmit} className="mt-4 space-y-4">
-            <p className="text-sm leading-relaxed text-[#8A97B2]">
+            <p className="text-sm leading-relaxed text-slate-600">
               Set or update your single Admin Access Code (minimum 6 characters).
               You can use this code on any device without signing in with Google.
             </p>
@@ -338,7 +338,7 @@ export function AdminAuthModal({
             <div>
               <label
                 htmlFor="new-admin-code"
-                className="block text-sm font-medium text-[#8A97B2]"
+                className="block text-sm font-medium text-slate-700"
               >
                 New {formatBi(LABELS.panel.enterPassword, showHindi)}
               </label>
@@ -354,13 +354,13 @@ export function AdminAuthModal({
                     if (error) setError('');
                   }}
                   placeholder="Enter new access code (min 6 chars)"
-                  className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-10 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                  className="glass-input block min-h-[44px] w-full rounded-xl pl-3.5 pr-10 py-2 text-base"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCode((prev) => !prev)}
                   aria-label={showCode ? 'Hide code' : 'Show code'}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900"
                 >
                   {showCode ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -374,7 +374,7 @@ export function AdminAuthModal({
             <div>
               <label
                 htmlFor="confirm-new-admin-code"
-                className="block text-sm font-medium text-[#8A97B2]"
+                className="block text-sm font-medium text-slate-700"
               >
                 Confirm Access Code
               </label>
@@ -388,12 +388,12 @@ export function AdminAuthModal({
                   if (error) setError('');
                 }}
                 placeholder="Re-enter access code"
-                className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                className="glass-input mt-1.5 block min-h-[44px] w-full rounded-xl px-3.5 py-2 text-base"
               />
             </div>
 
             {error && (
-              <p className="text-sm text-[#F87171]" role="alert">
+              <p className="text-sm font-medium text-red-600" role="alert">
                 {error}
               </p>
             )}
@@ -402,7 +402,7 @@ export function AdminAuthModal({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{busy ? 'Saving...' : 'Update Access Code'}</span>
@@ -410,7 +410,7 @@ export function AdminAuthModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap shrink-0"
+                className="glass-button-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap shrink-0"
               >
                 {LABELS.actions.cancel.en}
               </button>
@@ -418,19 +418,19 @@ export function AdminAuthModal({
           </form>
         ) : isPendingVerification ? (
           <div className="mt-3 space-y-4">
-            <p className="text-sm leading-relaxed text-[#8A97B2]">
+            <p className="text-sm leading-relaxed text-slate-600">
               Your Admin Access Code is saved. Click the one-time verification
               link sent to{' '}
-              <span className="font-semibold text-[#F2F5FA]">
+              <span className="font-semibold text-slate-900">
                 {BOOTSTRAPPED_ADMIN_EMAIL}
               </span>
               , then click continue below. After this, you will only ever need
               your access code.
             </p>
 
-            {info && <p className="text-sm text-[#C6F432]">{info}</p>}
+            {info && <p className="text-sm font-medium text-emerald-700">{info}</p>}
             {error && (
-              <p className="text-sm text-[#F87171]" role="alert">
+              <p className="text-sm font-medium text-red-600" role="alert">
                 {error}
               </p>
             )}
@@ -440,7 +440,7 @@ export function AdminAuthModal({
                 type="button"
                 disabled={busy}
                 onClick={handleCheckVerificationClick}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap"
               >
                 <MailCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -452,7 +452,7 @@ export function AdminAuthModal({
                   type="button"
                   disabled={busy}
                   onClick={handleResendClick}
-                  className="min-h-[40px] flex-1 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] disabled:opacity-60 whitespace-nowrap"
+                  className="glass-button-secondary min-h-[40px] flex-1 rounded-xl px-3.5 py-2 text-sm font-medium disabled:opacity-60 whitespace-nowrap"
                 >
                   Resend Email
                 </button>
@@ -460,7 +460,7 @@ export function AdminAuthModal({
                   type="button"
                   disabled={busy}
                   onClick={handleSignOutClick}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA] disabled:opacity-60 whitespace-nowrap"
+                  className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 disabled:opacity-60 whitespace-nowrap"
                 >
                   <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Back</span>
@@ -470,16 +470,16 @@ export function AdminAuthModal({
           </div>
         ) : isOtherSignedInAccount ? (
           <div className="mt-3 space-y-4">
-            <p className="text-sm leading-relaxed text-[#8A97B2]">
+            <p className="text-sm leading-relaxed text-slate-600">
               This browser is currently signed in as{' '}
-              <span className="font-semibold text-[#F2F5FA]">
+              <span className="font-semibold text-slate-900">
                 {authUser?.email}
               </span>
               , which does not have Admin access. Sign out first to log in with
               your Admin Access Code.
             </p>
             {error && (
-              <p className="text-sm text-[#F87171]" role="alert">
+              <p className="text-sm font-medium text-red-600" role="alert">
                 {error}
               </p>
             )}
@@ -488,7 +488,7 @@ export function AdminAuthModal({
                 type="button"
                 disabled={busy}
                 onClick={handleSignOutClick}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Sign Out & Use Access Code</span>
@@ -496,7 +496,7 @@ export function AdminAuthModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] whitespace-nowrap shrink-0"
+                className="glass-button-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap shrink-0"
               >
                 {LABELS.actions.cancel.en}
               </button>
@@ -504,7 +504,7 @@ export function AdminAuthModal({
           </div>
         ) : mode === 'setup' ? (
           <form onSubmit={handleSetupSubmit} className="mt-4 space-y-4">
-            <p className="text-sm leading-relaxed text-[#8A97B2]">
+            <p className="text-sm leading-relaxed text-slate-600">
               Choose one secret access code (at least 6 characters) to unlock
               Admin Panel on any device without needing a Google sign-in each
               time.
@@ -513,7 +513,7 @@ export function AdminAuthModal({
             <div>
               <label
                 htmlFor="setup-admin-code"
-                className="block text-sm font-medium text-[#8A97B2]"
+                className="block text-sm font-medium text-slate-700"
               >
                 {formatBi(LABELS.panel.enterPassword, showHindi)}
               </label>
@@ -529,13 +529,13 @@ export function AdminAuthModal({
                     if (error) setError('');
                   }}
                   placeholder="Create access code (min 6 chars)"
-                  className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-10 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                  className="glass-input block min-h-[44px] w-full rounded-xl pl-3.5 pr-10 py-2 text-base"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCode((prev) => !prev)}
                   aria-label={showCode ? 'Hide code' : 'Show code'}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900"
                 >
                   {showCode ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -549,7 +549,7 @@ export function AdminAuthModal({
             <div>
               <label
                 htmlFor="setup-admin-code-confirm"
-                className="block text-sm font-medium text-[#8A97B2]"
+                className="block text-sm font-medium text-slate-700"
               >
                 Confirm Access Code
               </label>
@@ -563,13 +563,13 @@ export function AdminAuthModal({
                   if (error) setError('');
                 }}
                 placeholder="Re-enter access code"
-                className="mt-1.5 block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3.5 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                className="glass-input mt-1.5 block min-h-[44px] w-full rounded-xl px-3.5 py-2 text-base"
               />
             </div>
 
-            {info && <p className="text-sm text-[#C6F432]">{info}</p>}
+            {info && <p className="text-sm font-medium text-emerald-700">{info}</p>}
             {error && (
-              <p className="text-sm text-[#F87171]" role="alert">
+              <p className="text-sm font-medium text-red-600" role="alert">
                 {error}
               </p>
             )}
@@ -580,7 +580,7 @@ export function AdminAuthModal({
                   type="button"
                   disabled={busy}
                   onClick={handleLinkWithGoogle}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap"
                 >
                   <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -593,7 +593,7 @@ export function AdminAuthModal({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] disabled:opacity-60 whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap"
                 >
                   <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -611,14 +611,14 @@ export function AdminAuthModal({
                     setInfo('');
                     setShowGoogleLinkOption(false);
                   }}
-                  className="text-sm font-medium text-[#8A97B2] hover:text-[#F2F5FA]"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900"
                 >
                   Back to Code Login
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="text-sm font-medium text-[#8A97B2] hover:text-[#F2F5FA]"
+                  className="text-sm font-medium text-slate-600 hover:text-slate-900"
                 >
                   {LABELS.actions.cancel.en}
                 </button>
@@ -627,7 +627,7 @@ export function AdminAuthModal({
           </form>
         ) : (
           <form onSubmit={handleLoginSubmit} className="mt-4 space-y-4">
-            <p className="text-sm leading-relaxed text-[#8A97B2]">
+            <p className="text-sm leading-relaxed text-slate-600">
               Enter your Admin Access Code to edit teams, manage tasks, and mark
               completions. You will stay logged in until you click Log Out.
             </p>
@@ -635,7 +635,7 @@ export function AdminAuthModal({
             <div>
               <label
                 htmlFor="admin-access-code"
-                className="block text-sm font-medium text-[#8A97B2]"
+                className="block text-sm font-medium text-slate-700"
               >
                 {formatBi(LABELS.panel.enterPassword, showHindi)}
               </label>
@@ -651,13 +651,13 @@ export function AdminAuthModal({
                     if (error) setError('');
                   }}
                   placeholder="Enter your access code"
-                  className="block min-h-[44px] w-full rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] pl-3.5 pr-10 py-2 text-base text-[#F2F5FA] placeholder:text-[#8A97B2]/60 focus:border-[#C6F432] focus:outline-none"
+                  className="glass-input block min-h-[44px] w-full rounded-xl pl-3.5 pr-10 py-2 text-base"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCode((prev) => !prev)}
                   aria-label={showCode ? 'Hide code' : 'Show code'}
-                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-[#8A97B2] hover:text-[#F2F5FA]"
+                  className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900"
                 >
                   {showCode ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -669,7 +669,7 @@ export function AdminAuthModal({
             </div>
 
             {error && (
-              <p className="text-sm text-[#F87171]" role="alert">
+              <p className="text-sm font-medium text-red-600" role="alert">
                 {error}
               </p>
             )}
@@ -678,7 +678,7 @@ export function AdminAuthModal({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{busy ? 'Checking...' : LABELS.panel.login.en}</span>
@@ -686,13 +686,13 @@ export function AdminAuthModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+                className="glass-button-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap shrink-0"
               >
                 {LABELS.actions.cancel.en}
               </button>
             </div>
 
-            <div className="border-t border-[#1F2D4A] pt-3">
+            <div className="border-t border-slate-200/80 pt-3">
               <button
                 type="button"
                 onClick={() => {
@@ -703,7 +703,7 @@ export function AdminAuthModal({
                   setInfo('');
                   setShowGoogleLinkOption(false);
                 }}
-                className="text-sm font-medium text-[#8A97B2] hover:text-[#C6F432]"
+                className="text-sm font-medium text-slate-600 hover:text-blue-700"
               >
                 First time? Set up Admin Access Code
               </button>

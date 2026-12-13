@@ -348,12 +348,12 @@ export default function App() {
     !isAdmin && activeTab === 'completion' ? 'member-leaderboard' : activeTab;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B1426] text-[#F2F5FA]">
-      {/* Top Bar: Sticky compact mobile header & 3-zone desktop broadcast header */}
-      <header className="sticky top-0 z-30 border-b border-[#1F2D4A] bg-[#111C33]">
+    <div className="flex min-h-screen flex-col text-slate-900">
+      {/* Top Bar: Sticky frosted mobile header & 3-zone desktop header */}
+      <header className="glass-bar sticky top-0 z-30 border-b border-white/75">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-3.5">
           {/* Zone 1: Brand Title */}
-          <h1 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-[#F2F5FA] sm:text-2xl">
+          <h1 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-slate-900 sm:text-2xl">
             {LABELS.appTitle.en}
           </h1>
 
@@ -371,10 +371,10 @@ export default function App() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleNavigateTab(tab.id)}
-                  className={`border-b-2 py-2 text-sm font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] ${
+                  className={`border-b-2 py-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                     isActive
-                      ? 'border-[#C6F432] text-[#C6F432]'
-                      : 'border-transparent text-[#8A97B2] hover:border-[#1F2D4A] hover:text-[#F2F5FA]'
+                      ? 'border-blue-600 text-blue-700'
+                      : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
                   }`}
                 >
                   {tab.label.en}
@@ -388,9 +388,9 @@ export default function App() {
             <button
               type="button"
               onClick={handleAdminLogout}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-3 py-2 text-xs font-semibold text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:px-3.5 sm:text-sm whitespace-nowrap shrink-0"
+              className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:px-3.5 sm:text-sm whitespace-nowrap shrink-0"
             >
-              <LogOut className="h-4 w-4 shrink-0 text-[#C6F432]" aria-hidden="true" />
+              <LogOut className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
               <span className="hidden sm:inline">Admin · </span>
               <span>{LABELS.panel.logout.en}</span>
             </button>
@@ -398,7 +398,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] bg-[#C6F432] px-3 py-2 text-xs font-semibold text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:px-4 sm:text-sm whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors duration-150 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:px-4 sm:text-sm whitespace-nowrap shrink-0"
             >
               <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{LABELS.panel.adminPanel.en}</span>
@@ -411,10 +411,10 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 text-left sm:px-6 sm:pt-8 lg:pb-8">
         {/* Workspace Utility Row */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-[#8A97B2]">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span
               className={`font-semibold ${
-                isAdmin ? 'text-[#C6F432]' : 'text-[#F2F5FA]'
+                isAdmin ? 'text-blue-700' : 'text-slate-900'
               }`}
             >
               {isAdmin
@@ -425,14 +425,12 @@ export default function App() {
             <span>
               {isAdmin
                 ? authUser?.email || 'Edit teams, tasks, and mark completions'
-                : showHindi
-                  ? LABELS.panel.userDesc.hi
-                  : 'Live standings, tasks, and team rosters (read-only)'}
+                : 'Live standings, tasks, and team rosters (read-only)'}
             </span>
             {statusNotice && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-medium text-[#C6F432]">{statusNotice}</span>
+                <span className="font-semibold text-emerald-700">{statusNotice}</span>
               </>
             )}
           </div>
@@ -441,9 +439,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-medium text-[#8A97B2] hover:border-[#8A97B2] hover:text-[#F2F5FA] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432]"
+              className="glass-button-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
-              <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <KeyRound className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
               <span>{LABELS.panel.changePassword.en}</span>
             </button>
           )}
@@ -452,13 +450,13 @@ export default function App() {
         {actionError && (
           <div
             role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#DC2626] bg-[#111C33] px-4 py-3 text-sm text-[#F87171]"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/80 px-4 py-3 text-sm text-red-700 backdrop-blur-md"
           >
             <span>{actionError}</span>
             <button
               type="button"
               onClick={() => setActionError('')}
-              className="text-xs font-semibold text-[#F2F5FA] hover:underline"
+              className="text-xs font-semibold text-red-900 hover:underline"
             >
               Dismiss
             </button>
@@ -476,9 +474,9 @@ export default function App() {
 
         {isLoadingData ? (
           <div className="space-y-4">
-            <div className="h-14 w-full rounded-[8px] border border-[#1F2D4A] bg-[#111C33]" />
-            <div className="h-14 w-full rounded-[8px] border border-[#1F2D4A] bg-[#111C33]" />
-            <div className="h-14 w-full rounded-[8px] border border-[#1F2D4A] bg-[#111C33]" />
+            <div className="glass-panel h-14 w-full rounded-2xl" />
+            <div className="glass-panel h-14 w-full rounded-2xl" />
+            <div className="glass-panel h-14 w-full rounded-2xl" />
           </div>
         ) : (
           <>
@@ -541,12 +539,12 @@ export default function App() {
 
       {/* Admin Footer Actions */}
       {isAdmin && (
-        <footer className="border-t border-[#1F2D4A] bg-[#111C33] pb-20 lg:pb-0">
+        <footer className="glass-bar border-t border-white/75 pb-20 lg:pb-0">
           <div className="mx-auto flex max-w-6xl justify-end px-4 py-5 sm:px-6">
             <button
               type="button"
               onClick={() => setResetModalOpen(true)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2 text-sm font-medium text-[#F2F5FA] hover:border-[#DC2626] hover:text-[#F87171] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] sm:w-auto whitespace-nowrap shrink-0"
+              className="glass-button-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-slate-700 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{formatBi(LABELS.actions.resetAll, showHindi)}</span>
@@ -558,7 +556,7 @@ export default function App() {
       {/* Mobile / Tablet Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#1F2D4A] bg-[#111C33] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="glass-bar fixed inset-x-0 bottom-0 z-40 border-t border-white/80 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div
           className={`mx-auto grid max-w-2xl ${
@@ -576,10 +574,10 @@ export default function App() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleNavigateTab(tab.id)}
-                className={`flex min-h-[58px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C6F432] ${
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 border-t-2 px-1 py-2 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 ${
                   isActive
-                    ? 'border-[#C6F432] bg-[#15223D] text-[#C6F432]'
-                    : 'border-transparent text-[#8A97B2] hover:text-[#F2F5FA]'
+                    ? 'border-blue-600 bg-blue-50/65 text-blue-700'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -594,9 +592,7 @@ export default function App() {
         open={isAdmin && resetModalOpen}
         title={formatBi(LABELS.actions.resetAll, showHindi)}
         description={
-          showHindi
-            ? 'This will permanently clear all teams, members, tasks, and completed points from the shared cloud database for all devices. (यह सभी डिवाइस के लिए क्लाउड डेटाबेस से सभी टीमें, सदस्य, कार्य और अंक हटा देगा।)'
-            : 'This will permanently clear all teams, members, tasks, and completed points from the shared cloud database for everyone. This action cannot be undone.'
+          'This will permanently clear all teams, members, tasks, and completed points from the shared cloud database for everyone. This action cannot be undone.'
         }
         confirmLabel={LABELS.actions.confirmReset.en}
         cancelLabel={LABELS.actions.cancel.en}

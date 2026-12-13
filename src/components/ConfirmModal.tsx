@@ -40,23 +40,23 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1426]/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
       onClick={onCancel}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-5 text-left sm:p-6"
+        className="glass-modal max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 text-left sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2
           id="confirm-modal-title"
-          className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-[#F2F5FA]"
+          className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900"
         >
           {title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#8A97B2]">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
           {description}
         </p>
 
@@ -64,10 +64,10 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className={`min-h-[44px] rounded-[8px] px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 whitespace-nowrap shrink-0 ${
+            className={`min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 whitespace-nowrap shrink-0 ${
               destructive
-                ? 'bg-[#DC2626] text-[#F2F5FA] hover:bg-[#B91C1C] focus-visible:outline-[#DC2626]'
-                : 'bg-[#C6F432] text-[#0B1426] hover:bg-[#B6E424] focus-visible:outline-[#C6F432]'
+                ? 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600'
+                : 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-blue-600'
             }`}
           >
             {confirmLabel}
@@ -76,7 +76,7 @@ export function ConfirmModal({
             ref={cancelBtnRef}
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] rounded-[8px] border border-[#1F2D4A] bg-[#0B1426] px-4 py-2.5 text-sm font-medium text-[#F2F5FA] hover:border-[#8A97B2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] whitespace-nowrap shrink-0"
+            className="glass-button-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap shrink-0"
           >
             {cancelLabel}
           </button>

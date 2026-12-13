@@ -23,56 +23,56 @@ export function MemberLeaderboardView({
   const getRankStyle = (rank: number, points: number) => {
     if (points <= 0) {
       return {
-        rowBg: 'bg-[#111C33] hover:bg-[#15223D]',
+        rowBg: 'bg-white/25 hover:bg-white/60',
         medalLabel: null as string | null,
-        rankTextClass: 'text-[#8A97B2]',
+        rankTextClass: 'text-slate-500',
         medalColorClass: '',
-        pointsClass: 'text-[#F2F5FA]',
-        barColor: '#2A3E66',
-        borderHighlight: 'border-[#1F2D4A]',
+        pointsClass: 'text-slate-800',
+        barColor: '#94A3B8',
+        cardHighlight: '',
       };
     }
     if (rank === 1) {
       return {
-        rowBg: 'bg-[#16243F] hover:bg-[#1A2A48]',
+        rowBg: 'bg-amber-50/55 hover:bg-amber-50/85',
         medalLabel: formatBi(LABELS.leaderboards.gold, showHindi),
-        rankTextClass: 'text-[#C6F432] font-bold',
-        medalColorClass: 'text-[#F5C542]',
-        pointsClass: 'text-[#C6F432]',
-        barColor: '#C6F432',
-        borderHighlight: 'border-[#C6F432]',
+        rankTextClass: 'text-amber-700 font-bold',
+        medalColorClass: 'text-amber-600',
+        pointsClass: 'text-blue-700',
+        barColor: '#2563EB',
+        cardHighlight: 'ring-1 ring-amber-300/80 bg-amber-50/45',
       };
     }
     if (rank === 2) {
       return {
-        rowBg: 'bg-[#142038] hover:bg-[#182744]',
+        rowBg: 'bg-slate-50/55 hover:bg-white/75',
         medalLabel: formatBi(LABELS.leaderboards.silver, showHindi),
-        rankTextClass: 'text-[#C0C8D4] font-bold',
-        medalColorClass: 'text-[#C0C8D4]',
-        pointsClass: 'text-[#F2F5FA]',
-        barColor: '#C0C8D4',
-        borderHighlight: 'border-[#1F2D4A]',
+        rankTextClass: 'text-slate-600 font-bold',
+        medalColorClass: 'text-slate-500',
+        pointsClass: 'text-slate-900',
+        barColor: '#64748B',
+        cardHighlight: '',
       };
     }
     if (rank === 3) {
       return {
-        rowBg: 'bg-[#131F36] hover:bg-[#172540]',
+        rowBg: 'bg-orange-50/40 hover:bg-orange-50/70',
         medalLabel: formatBi(LABELS.leaderboards.bronze, showHindi),
-        rankTextClass: 'text-[#CD7F4A] font-bold',
-        medalColorClass: 'text-[#CD7F4A]',
-        pointsClass: 'text-[#F2F5FA]',
-        barColor: '#CD7F4A',
-        borderHighlight: 'border-[#1F2D4A]',
+        rankTextClass: 'text-orange-700 font-bold',
+        medalColorClass: 'text-orange-600',
+        pointsClass: 'text-slate-900',
+        barColor: '#EA580C',
+        cardHighlight: '',
       };
     }
     return {
-      rowBg: 'bg-[#111C33] hover:bg-[#15223D]',
+      rowBg: 'bg-white/25 hover:bg-white/60',
       medalLabel: null as string | null,
-      rankTextClass: 'text-[#8A97B2]',
+      rankTextClass: 'text-slate-500',
       medalColorClass: '',
-      pointsClass: 'text-[#F2F5FA]',
-      barColor: '#2A3E66',
-      borderHighlight: 'border-[#1F2D4A]',
+      pointsClass: 'text-slate-800',
+      barColor: '#94A3B8',
+      cardHighlight: '',
     };
   };
 
@@ -80,25 +80,25 @@ export function MemberLeaderboardView({
     <div className="space-y-6 text-left">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-[#F2F5FA]">
+          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900">
             {formatBi(LABELS.leaderboards.memberHeading, showHindi)}
           </h2>
-          <p className="mt-1 text-sm text-[#8A97B2]">
+          <p className="mt-1 text-sm text-slate-600">
             {LABELS.leaderboards.memberSubtitle.en}
             {showHindi && (
-              <span className="mt-0.5 block text-[#8A97B2]">
+              <span className="mt-0.5 block text-slate-600">
                 {LABELS.leaderboards.memberSubtitle.hi}
               </span>
             )}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-          <p className="font-mono text-sm text-[#8A97B2] tabular-nums">
+          <p className="font-mono text-sm text-slate-600 tabular-nums">
             {rows.length} {rows.length === 1 ? 'member' : 'members'}
             <span className="mx-2" aria-hidden="true">
               ·
             </span>
-            <span className="font-semibold text-[#C6F432]">
+            <span className="font-semibold text-blue-700">
               {totalAwardedPoints} {LABELS.actions.pts.en} total
             </span>
           </p>
@@ -106,9 +106,9 @@ export function MemberLeaderboardView({
             type="button"
             disabled={rows.length === 0}
             onClick={() => exportMemberLeaderboardPdf(rows)}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-[#1F2D4A] bg-[#111C33] px-3.5 py-2 text-sm font-semibold text-[#F2F5FA] hover:border-[#C6F432] hover:text-[#C6F432] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6F432] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
           >
-            <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <FileDown className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
             <span>{formatBi(LABELS.actions.exportPdf, showHindi)}</span>
           </button>
         </div>
@@ -124,7 +124,7 @@ export function MemberLeaderboardView({
             return (
               <div
                 key={row.memberId}
-                className={`flex flex-col justify-between rounded-[8px] border bg-[#111C33] p-5 ${style.borderHighlight}`}
+                className={`glass-panel flex flex-col justify-between rounded-2xl p-5 ${style.cardHighlight}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -146,10 +146,10 @@ export function MemberLeaderboardView({
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-3 text-lg font-semibold text-[#F2F5FA]">
+                    <h3 className="mt-3 text-lg font-semibold text-slate-900">
                       {row.name}
                     </h3>
-                    <p className="mt-0.5 text-sm text-[#8A97B2]">
+                    <p className="mt-0.5 text-sm text-slate-600">
                       {row.teamName}
                       <span className="mx-1.5" aria-hidden="true">
                         ·
@@ -166,7 +166,7 @@ export function MemberLeaderboardView({
                     >
                       {row.totalPoints}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-[#8A97B2]">
+                    <p className="mt-1 font-mono text-xs text-slate-500">
                       {LABELS.actions.pts.en}
                     </p>
                   </div>
@@ -179,8 +179,8 @@ export function MemberLeaderboardView({
 
       {/* Full Standings Table */}
       {rows.length === 0 ? (
-        <div className="rounded-[8px] border border-[#1F2D4A] bg-[#111C33] p-6 text-left">
-          <p className="text-base text-[#8A97B2]">
+        <div className="glass-panel rounded-2xl p-6 text-left">
+          <p className="text-base text-slate-600">
             {isAdmin
               ? 'No members yet. Add teams and members to see the leaderboard.'
               : 'No members ranked yet. Check back once your mentor adds teams and scores.'}
@@ -189,16 +189,16 @@ export function MemberLeaderboardView({
             <button
               type="button"
               onClick={() => onNavigateTab('teams')}
-              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#C6F432] px-5 py-2.5 text-sm font-semibold text-[#0B1426] hover:bg-[#B6E424] whitespace-nowrap"
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 whitespace-nowrap"
             >
               Go to {LABELS.tabs.teams.en}
             </button>
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[8px] border border-[#1F2D4A] bg-[#111C33]">
+        <div className="glass-panel overflow-hidden rounded-2xl">
           {/* Mobile Standings List (no horizontal scroll) */}
-          <ul className="divide-y divide-[#1F2D4A] sm:hidden">
+          <ul className="divide-y divide-slate-200/70 sm:hidden">
             {rows.map((row) => {
               const style = getRankStyle(row.rank, row.totalPoints);
               const pct =
@@ -207,7 +207,10 @@ export function MemberLeaderboardView({
                   : 0;
 
               return (
-                <li key={row.memberId} className={`px-4 py-3.5 ${style.rowBg}`}>
+                <li
+                  key={row.memberId}
+                  className={`px-4 py-3.5 transition-colors duration-150 ${style.rowBg}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
                       <span
@@ -217,7 +220,7 @@ export function MemberLeaderboardView({
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="truncate text-base font-semibold text-[#F2F5FA]">
+                          <p className="truncate text-base font-semibold text-slate-900">
                             {row.name}
                           </p>
                           {style.medalLabel && (
@@ -227,7 +230,7 @@ export function MemberLeaderboardView({
                             />
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[#8A97B2]">
+                        <p className="mt-0.5 truncate text-xs text-slate-600">
                           {row.teamName}
                           <span className="mx-1.5" aria-hidden="true">
                             ·
@@ -248,11 +251,11 @@ export function MemberLeaderboardView({
                     </div>
                   </div>
                   <div
-                    className="mt-2.5 h-1 w-full overflow-hidden rounded-[8px] bg-[#0B1426]"
+                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full"
+                      className="h-full rounded-full"
                       style={{
                         width: `${pct}%`,
                         backgroundColor: style.barColor,
@@ -268,7 +271,7 @@ export function MemberLeaderboardView({
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#1F2D4A] bg-[#0E182B] text-xs font-semibold tracking-wider text-[#8A97B2]">
+                <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600">
                   <th className="px-5 py-3.5 whitespace-nowrap">
                     {formatBi(LABELS.leaderboards.rank, showHindi)}
                   </th>
@@ -283,7 +286,7 @@ export function MemberLeaderboardView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1F2D4A]">
+              <tbody className="divide-y divide-slate-200/70">
                 {rows.map((row) => {
                   const style = getRankStyle(row.rank, row.totalPoints);
                   const pct =
@@ -292,7 +295,10 @@ export function MemberLeaderboardView({
                       : 0;
 
                   return (
-                    <tr key={row.memberId} className={style.rowBg}>
+                    <tr
+                      key={row.memberId}
+                      className={`transition-colors duration-150 ${style.rowBg}`}
+                    >
                       <td className="px-5 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
                           <span
@@ -314,15 +320,15 @@ export function MemberLeaderboardView({
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <div className="text-base font-semibold text-[#F2F5FA]">
+                        <div className="text-base font-semibold text-slate-900">
                           {row.name}
                         </div>
                         <div
-                          className="mt-1.5 h-1 w-32 max-w-full overflow-hidden rounded-[8px] bg-[#0B1426]"
+                          className="mt-1.5 h-1.5 w-32 max-w-full overflow-hidden rounded-full bg-slate-200/75"
                           aria-hidden="true"
                         >
                           <div
-                            className="h-full"
+                            className="h-full rounded-full"
                             style={{
                               width: `${pct}%`,
                               backgroundColor: style.barColor,
@@ -330,7 +336,7 @@ export function MemberLeaderboardView({
                           />
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-sm text-[#8A97B2]">
+                      <td className="px-5 py-4 text-sm text-slate-600">
                         {row.teamName}
                       </td>
                       <td

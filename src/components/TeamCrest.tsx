@@ -28,10 +28,10 @@ export function TeamCrest({
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-[8px] border font-[var(--font-display)] font-bold tracking-wider ${sizeClass} ${
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border font-[var(--font-display)] font-bold tracking-wider shadow-xs ${sizeClass} ${
         highlighted
-          ? 'border-[#C6F432] bg-[#0B1426] text-[#C6F432]'
-          : 'border-[#1F2D4A] bg-[#0B1426] text-[#F2F5FA]'
+          ? 'border-blue-300 bg-blue-50/90 text-blue-700'
+          : 'border-white/90 bg-white/80 text-slate-800'
       }`}
     >
       {initials}
