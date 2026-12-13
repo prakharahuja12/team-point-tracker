@@ -118,15 +118,16 @@ service cloud.firestore {
 
     function isValidCompletion(data, completionId) {
       return data.keys().hasAll(['id', 'memberId', 'taskId', 'awardedPoints', 'publicVisible', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'memberId', 'taskId', 'awardedPoints', 'publicVisible', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'memberId', 'taskId', 'count', 'awardedPoints', 'publicVisible', 'createdAt', 'updatedAt']) &&
         isValidId(data.id) &&
         data.id == completionId &&
         isValidId(data.memberId) &&
         isValidId(data.taskId) &&
         completionId == (data.memberId + '__' + data.taskId) &&
+        (!('count' in data) || (data.count is int && data.count >= 1 && data.count <= 10000)) &&
         data.awardedPoints is int &&
         data.awardedPoints >= 0 &&
-        data.awardedPoints <= 100000 &&
+        data.awardedPoints <= 1000000 &&
         data.publicVisible is bool &&
         data.publicVisible == true &&
         data.createdAt is timestamp &&
@@ -252,7 +253,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['awardedPoints', 'updatedAt']))
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['awardedPoints', 'count', 'updatedAt']))
         );
 
       allow delete: if isVerifiedUser() &&

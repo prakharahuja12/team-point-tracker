@@ -11,7 +11,11 @@ import {
   X,
 } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { getCompletionPoints, isVariableTask } from '../storage';
+import {
+  getCompletionCount,
+  getCompletionPoints,
+  isVariableTask,
+} from '../storage';
 import { Task, TaskPointsMode, TrackerData } from '../types';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -127,7 +131,18 @@ export function TasksView({
         memberId: member.id,
         name: member.name,
         teamName: teamNameMap.get(member.teamId) ?? 'Unassigned',
-        points: getCompletionPoints(member.id, task, data.awardedPoints),
+        count: getCompletionCount(
+          member.id,
+          task.id,
+          data.completions,
+          data.completionCounts
+        ),
+        points: getCompletionPoints(
+          member.id,
+          task,
+          data.awardedPoints,
+          data.completionCounts
+        ),
       }))
       .sort((a, b) => {
         if (b.points !== a.points) return b.points - a.points;
@@ -558,6 +573,16 @@ export function TasksView({
                                     </p>
                                     <p className="truncate text-xs text-slate-600 dark:text-slate-400">
                                       {entry.teamName}
+                                      {entry.count > 1 && (
+                                        <>
+                                          <span className="mx-1.5" aria-hidden="true">
+                                            ·
+                                          </span>
+                                          <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                                            {entry.count}×
+                                          </span>
+                                        </>
+                                      )}
                                     </p>
                                   </div>
                                   <span className="font-mono text-xs font-bold text-blue-700 tabular-nums dark:text-sky-300 whitespace-nowrap shrink-0">
@@ -839,6 +864,16 @@ export function TasksView({
                                           </p>
                                           <p className="truncate text-xs text-slate-600 dark:text-slate-400">
                                             {entry.teamName}
+                                            {entry.count > 1 && (
+                                              <>
+                                                <span className="mx-1.5" aria-hidden="true">
+                                                  ·
+                                                </span>
+                                                <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                                                  {entry.count}×
+                                                </span>
+                                              </>
+                                            )}
                                           </p>
                                         </div>
                                         <span className="font-mono text-xs font-bold text-blue-700 tabular-nums dark:text-sky-300 whitespace-nowrap shrink-0">

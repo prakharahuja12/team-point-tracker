@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { PookieLogo } from './PookieLogo';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -34,9 +35,12 @@ export class ErrorBoundary extends Component<
       return (
         <div className="flex min-h-screen items-center justify-center p-6 text-slate-900 dark:text-slate-100">
           <div className="glass-panel animate-modal-in w-full max-w-lg rounded-2xl p-6 text-left">
-            <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
-              Unable to load Team Points Tracker
-            </h1>
+            <div className="flex items-center gap-3">
+              <PookieLogo size="md" />
+              <h1 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
+                Unable to load Pookie Tracker
+              </h1>
+            </div>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               A database or runtime error interrupted the app. Please reload the
               page and try again.

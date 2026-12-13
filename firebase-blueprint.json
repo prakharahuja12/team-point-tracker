@@ -135,7 +135,7 @@
     },
     "Completion": {
       "title": "Completion",
-      "description": "A unique completion record linking one member to one task with awarded points.",
+      "description": "A completion counter record linking one member to one task with repeat count and cumulative awarded points.",
       "type": "object",
       "properties": {
         "id": {
@@ -159,9 +159,13 @@
           "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "ID of the completed task."
         },
+        "count": {
+          "type": "integer",
+          "description": "Number of times this member completed the task (1 to 10000; defaults to 1 for legacy records)."
+        },
         "awardedPoints": {
           "type": "integer",
-          "description": "Custom mentor-awarded points for variable tasks (0 for fixed tasks)."
+          "description": "Cumulative mentor-awarded points for variable tasks (0 for fixed tasks)."
         },
         "publicVisible": {
           "type": "boolean",

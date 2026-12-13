@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { getMemberPoints } from '../storage';
+import { getCompletionCount, getMemberPoints } from '../storage';
 import { Member, Team, TrackerData } from '../types';
 import { ConfirmModal } from './ConfirmModal';
 import { TeamCrest } from './TeamCrest';
@@ -357,7 +357,8 @@ export function TeamsMembersView({
                     m.id,
                     data.tasks,
                     data.completions,
-                    data.awardedPoints
+                    data.awardedPoints,
+                    data.completionCounts
                   ),
                 0
               );
@@ -661,9 +662,20 @@ export function TeamsMembersView({
                             member.id,
                             data.tasks,
                             data.completions,
-                            data.awardedPoints
+                            data.awardedPoints,
+                            data.completionCounts
                           );
-                          const completedCount = (data.completions[member.id] ?? []).length;
+                          const completedCount = (data.completions[member.id] ?? []).reduce(
+                            (sum, taskId) =>
+                              sum +
+                              getCompletionCount(
+                                member.id,
+                                taskId,
+                                data.completions,
+                                data.completionCounts
+                              ),
+                            0
+                          );
                           const isEditing = isAdmin && editingMemberId === member.id;
 
                           return (

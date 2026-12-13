@@ -18,6 +18,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { LeagueSummaryStrip } from './components/LeagueSummaryStrip';
 import { MarkCompletionView } from './components/MarkCompletionView';
 import { MemberLeaderboardView } from './components/MemberLeaderboardView';
+import { PookieLogo } from './components/PookieLogo';
 import { TasksView } from './components/TasksView';
 import { TeamLeaderboardView } from './components/TeamLeaderboardView';
 import { TeamsMembersView } from './components/TeamsMembersView';
@@ -35,15 +36,14 @@ import {
   editTeamNameInDb,
   linkAdminCodeWithGoogle,
   loadSampleDataInDb,
-  markCompletedInDb,
   refreshAdminVerification,
   resendAdminVerificationEmail,
   resetAllInDb,
+  setTaskCompletionInDb,
   setupAdminCodeFirstTime,
   signInAdminWithCode,
   signOutAdmin,
   subscribeToTrackerData,
-  undoCompletedInDb,
   updateAdminCode,
   updateTeamMentorInDb,
 } from './firebase';
@@ -378,20 +378,16 @@ export default function App() {
     void runAdminMutation(() => deleteTaskInDb(taskId, data));
   };
 
-  // Completion handlers (Admin only -> Firestore, strictly once per member per task)
-  const handleMarkCompleted = (
+  // Task counting & cumulative points handler (Admin only -> Firestore)
+  const handleUpdateTaskCount = (
     memberId: string,
     taskId: string,
-    customPoints?: number
+    nextCount: number,
+    nextAwardedPoints = 0
   ) => {
-    if ((data.completions[memberId] ?? []).includes(taskId)) return;
     void runAdminMutation(() =>
-      markCompletedInDb(memberId, taskId, customPoints)
+      setTaskCompletionInDb(memberId, taskId, nextCount, nextAwardedPoints)
     );
-  };
-
-  const handleUndoCompleted = (memberId: string, taskId: string) => {
-    void runAdminMutation(() => undoCompletedInDb(memberId, taskId));
   };
 
   const handleResetAll = () => {
@@ -424,10 +420,20 @@ export default function App() {
       {/* Top Bar: Sticky frosted mobile header & 3-zone desktop header */}
       <header className="glass-bar sticky top-0 z-30 border-b border-white/75 dark:border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-3.5">
-          {/* Zone 1: Brand Title */}
-          <h1 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-slate-900 dark:text-slate-50 sm:text-2xl">
-            {LABELS.appTitle.en}
-          </h1>
+          {/* Zone 1: Brand Logo & Title */}
+          <button
+            type="button"
+            onClick={() => handleNavigateTab('member-leaderboard')}
+            className="group flex min-w-0 items-center gap-2.5 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400"
+          >
+            <PookieLogo
+              size="md"
+              className="group-hover:scale-105 group-hover:-rotate-3"
+            />
+            <h1 className="truncate font-[var(--font-display)] text-xl font-bold tracking-wide text-slate-900 dark:text-slate-50 sm:text-2xl">
+              {LABELS.appTitle.en}
+            </h1>
+          </button>
 
           {/* Zone 2: Desktop Top Navigation Tabs */}
           <nav
@@ -626,8 +632,7 @@ export default function App() {
               <MarkCompletionView
                 data={data}
                 showHindi={showHindi}
-                onMarkCompleted={handleMarkCompleted}
-                onUndoCompleted={handleUndoCompleted}
+                onUpdateTaskCount={handleUpdateTaskCount}
                 onNavigateTab={handleNavigateTab}
               />
             )}

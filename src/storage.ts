@@ -1,5 +1,6 @@
 import {
   AwardedPointsMap,
+  CompletionCountsMap,
   CompletionsMap,
   Member,
   MemberLeaderboardRow,
@@ -23,19 +24,42 @@ export function isVariableTask(task: Task): boolean {
   return task.pointsMode === 'variable';
 }
 
+export function getCompletionCount(
+  memberId: string,
+  taskId: string,
+  completions: CompletionsMap,
+  completionCounts?: CompletionCountsMap
+): number {
+  if (!(completions[memberId] ?? []).includes(taskId)) {
+    return 0;
+  }
+  const raw = completionCounts?.[completionKey(memberId, taskId)];
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1) {
+    return Math.trunc(raw);
+  }
+  return 1;
+}
+
 export function getCompletionPoints(
   memberId: string,
   task: Task,
-  awardedPoints?: AwardedPointsMap
+  awardedPoints?: AwardedPointsMap,
+  completionCounts?: CompletionCountsMap
 ): number {
+  const key = completionKey(memberId, task.id);
   if (isVariableTask(task)) {
-    const custom = awardedPoints?.[completionKey(memberId, task.id)];
+    const custom = awardedPoints?.[key];
     if (typeof custom === 'number' && Number.isFinite(custom) && custom > 0) {
       return custom;
     }
     return task.points > 0 ? task.points : 0;
   }
-  return task.points;
+  const rawCount = completionCounts?.[key];
+  const count =
+    typeof rawCount === 'number' && Number.isFinite(rawCount) && rawCount >= 1
+      ? Math.trunc(rawCount)
+      : 1;
+  return task.points * count;
 }
 
 export function createId(prefix: string): string {
@@ -51,6 +75,7 @@ export function getEmptyData(): TrackerData {
     members: [],
     tasks: [],
     completions: {},
+    completionCounts: {},
     awardedPoints: {},
   };
 }
@@ -108,7 +133,7 @@ export function getSampleData(): TrackerData {
     'mem_3:task_5': 15,
   };
 
-  return { teams, members, tasks, completions, awardedPoints };
+  return { teams, members, tasks, completions, completionCounts: {}, awardedPoints };
 }
 
 function sanitizeData(raw: unknown): TrackerData {
@@ -191,7 +216,22 @@ function sanitizeData(raw: unknown): TrackerData {
     }
   }
 
-  return { teams, members, tasks, completions, awardedPoints };
+  const completionCounts: CompletionCountsMap = {};
+  if (obj.completionCounts && typeof obj.completionCounts === 'object') {
+    for (const [key, value] of Object.entries(
+      obj.completionCounts as Record<string, unknown>
+    )) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) {
+        continue;
+      }
+      const [mId, tId] = key.split(':');
+      if (mId && tId && completions[mId]?.includes(tId)) {
+        completionCounts[key] = Math.trunc(value);
+      }
+    }
+  }
+
+  return { teams, members, tasks, completions, completionCounts, awardedPoints };
 }
 
 export function loadTrackerData(): TrackerData {
@@ -267,7 +307,8 @@ export function getMemberPoints(
   memberId: string,
   tasks: Task[],
   completions: CompletionsMap,
-  awardedPoints?: AwardedPointsMap
+  awardedPoints?: AwardedPointsMap,
+  completionCounts?: CompletionCountsMap
 ): number {
   const completedIds = completions[memberId];
   if (!completedIds || completedIds.length === 0) return 0;
@@ -275,7 +316,7 @@ export function getMemberPoints(
   return completedIds.reduce((sum, taskId) => {
     const task = taskMap.get(taskId);
     if (!task) return sum;
-    return sum + getCompletionPoints(memberId, task, awardedPoints);
+    return sum + getCompletionPoints(memberId, task, awardedPoints, completionCounts);
   }, 0);
 }
 
@@ -290,15 +331,34 @@ export function computeMemberLeaderboard(data: TrackerData): MemberLeaderboardRo
     const totalPoints = completedIds.reduce((sum, taskId) => {
       const task = taskMap.get(taskId);
       if (!task) return sum;
-      return sum + getCompletionPoints(member.id, task, data.awardedPoints);
+      return (
+        sum +
+        getCompletionPoints(
+          member.id,
+          task,
+          data.awardedPoints,
+          data.completionCounts
+        )
+      );
     }, 0);
+    const completedCount = completedIds.reduce(
+      (sum, taskId) =>
+        sum +
+        getCompletionCount(
+          member.id,
+          taskId,
+          data.completions,
+          data.completionCounts
+        ),
+      0
+    );
     return {
       rank: 0,
       memberId: member.id,
       name: member.name,
       teamId: member.teamId,
       teamName: teamNameMap.get(member.teamId) ?? 'Unassigned',
-      completedCount: completedIds.length,
+      completedCount,
       totalPoints,
     };
   });
@@ -331,7 +391,15 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
       const memberPts = completedIds.reduce((sum, taskId) => {
         const task = taskMap.get(taskId);
         if (!task) return sum;
-        return sum + getCompletionPoints(member.id, task, data.awardedPoints);
+        return (
+          sum +
+          getCompletionPoints(
+            member.id,
+            task,
+            data.awardedPoints,
+            data.completionCounts
+          )
+        );
       }, 0);
       return teamSum + memberPts;
     }, 0);

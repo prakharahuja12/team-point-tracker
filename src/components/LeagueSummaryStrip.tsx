@@ -1,5 +1,6 @@
 import { Award, CheckSquare, Trophy, Zap } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
+import { getCompletionCount } from '../storage';
 import {
   MemberLeaderboardRow,
   TabId,
@@ -40,16 +41,35 @@ export function LeagueSummaryStrip({
   );
 
   const taskIds = new Set(data.tasks.map((t) => t.id));
-  const totalCompletions = data.members.reduce((sum, member) => {
+  const uniqueCompletions = data.members.reduce((sum, member) => {
     const validDone = (data.completions[member.id] ?? []).filter((id) =>
       taskIds.has(id)
     ).length;
     return sum + validDone;
   }, 0);
+  const totalCompletions = data.members.reduce((sum, member) => {
+    const validIds = (data.completions[member.id] ?? []).filter((id) =>
+      taskIds.has(id)
+    );
+    return (
+      sum +
+      validIds.reduce(
+        (mSum, taskId) =>
+          mSum +
+          getCompletionCount(
+            member.id,
+            taskId,
+            data.completions,
+            data.completionCounts
+          ),
+        0
+      )
+    );
+  }, 0);
   const maxPossibleCompletions = data.members.length * data.tasks.length;
   const completionPct =
     maxPossibleCompletions > 0
-      ? Math.round((totalCompletions / maxPossibleCompletions) * 100)
+      ? Math.min(100, Math.round((uniqueCompletions / maxPossibleCompletions) * 100))
       : 0;
 
   return (
@@ -149,8 +169,8 @@ export function LeagueSummaryStrip({
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-mono text-xl font-bold text-slate-900 tabular-nums dark:text-slate-50 sm:text-2xl">
               {totalCompletions}
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">
-                /{maxPossibleCompletions}
+              <span className="ml-1 text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">
+                counted
               </span>
             </p>
             <span className="font-mono text-xs font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">

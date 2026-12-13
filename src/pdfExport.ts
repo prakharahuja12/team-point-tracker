@@ -35,7 +35,7 @@ function drawScoreboardHeader(
   doc.setTextColor(242, 245, 250);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
-  doc.text('TEAM POINTS TRACKER', 14, 15);
+  doc.text('POOKIE TRACKER', 14, 15);
 
   // Subtitle
   doc.setTextColor(198, 244, 50);
@@ -97,7 +97,7 @@ function addPageFooters(doc: jsPDF): void {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
-    doc.text('Team Points Tracker · Official Standings Summary', 14, pageHeight - 8);
+    doc.text('Pookie Tracker · Official Standings Summary', 14, pageHeight - 8);
     doc.text(`Page ${i} of ${pageCount}`, pageWidth - 14, pageHeight - 8, {
       align: 'right',
     });

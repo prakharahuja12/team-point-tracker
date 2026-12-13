@@ -1,14 +1,16 @@
 import { KeyboardEvent, useState } from 'react';
 import {
-  Check,
   ChevronDown,
   ChevronUp,
+  Minus,
+  Plus,
   RotateCcw,
   Search,
 } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
 import {
   completionKey,
+  getCompletionCount,
   getCompletionPoints,
   getMemberPoints,
   isVariableTask,
@@ -19,20 +21,19 @@ import { TeamCrest } from './TeamCrest';
 interface MarkCompletionViewProps {
   data: TrackerData;
   showHindi: boolean;
-  onMarkCompleted: (
+  onUpdateTaskCount: (
     memberId: string,
     taskId: string,
-    customPoints?: number
+    nextCount: number,
+    nextAwardedPoints?: number
   ) => void;
-  onUndoCompleted: (memberId: string, taskId: string) => void;
   onNavigateTab: (tab: TabId) => void;
 }
 
 export function MarkCompletionView({
   data,
   showHindi,
-  onMarkCompleted,
-  onUndoCompleted,
+  onUpdateTaskCount,
   onNavigateTab,
 }: MarkCompletionViewProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<string>('all');
@@ -52,7 +53,7 @@ export function MarkCompletionView({
           {formatBi(LABELS.completionSection.heading, showHindi)}
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Add at least one team and member before marking completed tasks.
+          Add at least one team and member before counting tasks and awarding points.
         </p>
         <button
           type="button"
@@ -72,7 +73,7 @@ export function MarkCompletionView({
           {formatBi(LABELS.completionSection.heading, showHindi)}
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Add at least one task before marking completions for members.
+          Add at least one task before counting completions for members.
         </p>
         <button
           type="button"
@@ -132,18 +133,7 @@ export function MarkCompletionView({
     }
   };
 
-  const handleVariableComplete = (memberId: string, taskId: string) => {
-    const key = completionKey(memberId, taskId);
-    const raw = (customPointsDraft[key] ?? '').trim();
-    const parsed = Number(raw);
-    if (!raw || !Number.isInteger(parsed) || parsed <= 0) {
-      setRowErrors((prev) => ({
-        ...prev,
-        [key]: 'Enter a whole number of points greater than 0.',
-      }));
-      return;
-    }
-    onMarkCompleted(memberId, taskId, parsed);
+  const clearDraftAndError = (key: string) => {
     setCustomPointsDraft((prev) => {
       const next = { ...prev };
       delete next[key];
@@ -156,14 +146,71 @@ export function MarkCompletionView({
     });
   };
 
+  const handleVariableAdd = (
+    memberId: string,
+    taskId: string,
+    currentCount: number,
+    currentPoints: number
+  ) => {
+    const key = completionKey(memberId, taskId);
+    const raw = (customPointsDraft[key] ?? '').trim();
+    const parsed = Number(raw);
+    if (!raw || !Number.isInteger(parsed) || parsed <= 0) {
+      setRowErrors((prev) => ({
+        ...prev,
+        [key]: 'Enter a whole number of points greater than 0.',
+      }));
+      return;
+    }
+    onUpdateTaskCount(
+      memberId,
+      taskId,
+      currentCount + 1,
+      currentPoints + parsed
+    );
+    clearDraftAndError(key);
+  };
+
+  const handleVariableSubtract = (
+    memberId: string,
+    taskId: string,
+    currentCount: number,
+    currentPoints: number
+  ) => {
+    const key = completionKey(memberId, taskId);
+    const raw = (customPointsDraft[key] ?? '').trim();
+    const parsed = Number(raw);
+    if (!raw || !Number.isInteger(parsed) || parsed <= 0) {
+      setRowErrors((prev) => ({
+        ...prev,
+        [key]: 'Enter points to subtract (whole number greater than 0).',
+      }));
+      return;
+    }
+    const nextPoints = Math.max(0, currentPoints - parsed);
+    if (nextPoints <= 0) {
+      onUpdateTaskCount(memberId, taskId, 0, 0);
+    } else {
+      onUpdateTaskCount(
+        memberId,
+        taskId,
+        Math.max(1, currentCount - 1),
+        nextPoints
+      );
+    }
+    clearDraftAndError(key);
+  };
+
   const handleVariableKeyDown = (
     e: KeyboardEvent<HTMLInputElement>,
     memberId: string,
-    taskId: string
+    taskId: string,
+    currentCount: number,
+    currentPoints: number
   ) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      handleVariableComplete(memberId, taskId);
+      handleVariableAdd(memberId, taskId, currentCount, currentPoints);
     }
   };
 
@@ -176,12 +223,7 @@ export function MarkCompletionView({
             {formatBi(LABELS.completionSection.heading, showHindi)}
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Click any member below to open their task list and mark completions.
-            {showHindi && (
-              <span className="mt-0.5 block text-slate-600 dark:text-slate-400">
-                कार्य सूची खोलने के लिए किसी भी सदस्य पर क्लिक करें।
-              </span>
-            )}
+            Click any member below to count tasks and add more points anytime.
           </p>
         </div>
 
@@ -255,11 +297,7 @@ export function MarkCompletionView({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              showHindi
-                ? `${LABELS.completionSection.searchMember.en} / ${LABELS.completionSection.searchMember.hi}`
-                : LABELS.completionSection.searchMember.en
-            }
+            placeholder={LABELS.completionSection.searchMember.en}
             aria-label="Search member"
             className="glass-input min-h-[44px] w-full rounded-xl pl-9 pr-3 text-base sm:min-h-[40px] sm:text-sm"
           />
@@ -276,18 +314,30 @@ export function MarkCompletionView({
           {filteredMembers.map((member) => {
             const teamName = teamNameMap.get(member.teamId) ?? 'Unassigned';
             const completedSet = new Set(data.completions[member.id] ?? []);
-            const completedCount = data.tasks.filter((t) =>
+            const uniqueDoneCount = data.tasks.filter((t) =>
               completedSet.has(t.id)
             ).length;
+            const totalCountLogged = data.tasks.reduce(
+              (sum, t) =>
+                sum +
+                getCompletionCount(
+                  member.id,
+                  t.id,
+                  data.completions,
+                  data.completionCounts
+                ),
+              0
+            );
             const totalPoints = getMemberPoints(
               member.id,
               data.tasks,
               data.completions,
-              data.awardedPoints
+              data.awardedPoints,
+              data.completionCounts
             );
             const progressPct =
               data.tasks.length > 0
-                ? Math.round((completedCount / data.tasks.length) * 100)
+                ? Math.round((uniqueDoneCount / data.tasks.length) * 100)
                 : 0;
             const isExpanded = expandedSet.has(member.id);
 
@@ -320,8 +370,8 @@ export function MarkCompletionView({
                             ·
                           </span>
                           <span>
-                            {completedCount} / {data.tasks.length}{' '}
-                            {LABELS.completionSection.tasksDone.en}
+                            {totalCountLogged} counted ({uniqueDoneCount}/
+                            {data.tasks.length} tasks)
                           </span>
                         </p>
                       </div>
@@ -332,15 +382,7 @@ export function MarkCompletionView({
                         {totalPoints} {LABELS.actions.pts.en}
                       </span>
                       <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/75 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:border-white/15 dark:bg-white/10 dark:text-slate-100 whitespace-nowrap">
-                        <span>
-                          {isExpanded
-                            ? showHindi
-                              ? 'Hide Tasks (छिपाएं)'
-                              : 'Hide Tasks'
-                            : showHindi
-                              ? 'View Tasks (कार्य देखें)'
-                              : 'View Tasks'}
-                        </span>
+                        <span>{isExpanded ? 'Hide Tasks' : 'Count Tasks'}</span>
                         {isExpanded ? (
                           <ChevronUp
                             className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
@@ -367,18 +409,27 @@ export function MarkCompletionView({
                   </div>
                 </button>
 
-                {/* Tasks Rows (Shown only when expanded) */}
+                {/* Task Counter Rows (Shown when expanded) */}
                 {isExpanded && (
                   <ul className="animate-panel-reveal divide-y divide-slate-200/70 dark:divide-white/10">
                     {data.tasks.map((task) => {
-                      const isCompleted = completedSet.has(task.id);
+                      const count = getCompletionCount(
+                        member.id,
+                        task.id,
+                        data.completions,
+                        data.completionCounts
+                      );
+                      const hasCount = count > 0;
                       const variable = isVariableTask(task);
                       const key = completionKey(member.id, task.id);
-                      const earnedPoints = getCompletionPoints(
-                        member.id,
-                        task,
-                        data.awardedPoints
-                      );
+                      const earnedPoints = hasCount
+                        ? getCompletionPoints(
+                            member.id,
+                            task,
+                            data.awardedPoints,
+                            data.completionCounts
+                          )
+                        : 0;
                       const draftValue = customPointsDraft[key] ?? '';
                       const rowError = rowErrors[key];
 
@@ -386,7 +437,7 @@ export function MarkCompletionView({
                         <li
                           key={task.id}
                           className={`flex flex-col gap-3 px-4 py-3.5 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                            isCompleted
+                            hasCount
                               ? 'bg-emerald-50/50 dark:bg-emerald-500/10'
                               : 'bg-white/25 dark:bg-white/[0.015]'
                           }`}
@@ -396,7 +447,25 @@ export function MarkCompletionView({
                               {task.name}
                             </p>
                             <p className="text-sm text-slate-600 tabular-nums dark:text-slate-400">
-                              {isCompleted ? (
+                              {variable ? (
+                                hasCount ? (
+                                  <>
+                                    <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                                      +{earnedPoints} {LABELS.actions.pts.en} total
+                                    </span>
+                                    <span className="mx-2" aria-hidden="true">
+                                      ·
+                                    </span>
+                                    <span className="font-medium text-emerald-800 dark:text-emerald-300">
+                                      {count} {count === 1 ? 'time' : 'times'}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span>
+                                    {LABELS.tasksSection.variableShort.en} · 0 times
+                                  </span>
+                                )
+                              ) : hasCount ? (
                                 <>
                                   <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
                                     +{earnedPoints} {LABELS.actions.pts.en}
@@ -405,26 +474,16 @@ export function MarkCompletionView({
                                     ·
                                   </span>
                                   <span className="font-medium text-emerald-800 dark:text-emerald-300">
-                                    {formatBi(
-                                      LABELS.completionSection.completed,
-                                      showHindi
-                                    )}
+                                    {count}× ({task.points} {LABELS.actions.pts.en} each)
                                   </span>
                                 </>
-                              ) : variable ? (
-                                <span>
-                                  {formatBi(
-                                    LABELS.tasksSection.variableShort,
-                                    showHindi
-                                  )}
-                                </span>
                               ) : (
-                                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
-                                  +{task.points} {LABELS.actions.pts.en}
+                                <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
+                                  +{task.points} {LABELS.actions.pts.en} each · 0×
                                 </span>
                               )}
                             </p>
-                            {rowError && !isCompleted && (
+                            {rowError && (
                               <p
                                 className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
                                 role="alert"
@@ -434,38 +493,10 @@ export function MarkCompletionView({
                             )}
                           </div>
 
-                          <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-end shrink-0">
-                            {isCompleted ? (
-                              <>
-                                <span className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                                  <Check
-                                    className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                                    aria-hidden="true"
-                                  />
-                                  <span>
-                                    {LABELS.completionSection.completed.en}
-                                  </span>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onUndoCompleted(member.id, task.id)
-                                  }
-                                  className="glass-button-secondary inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
-                                >
-                                  <RotateCcw
-                                    className="h-4 w-4 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                  <span>
-                                    {showHindi
-                                      ? `${LABELS.completionSection.undo.en} (${LABELS.completionSection.undo.hi})`
-                                      : LABELS.completionSection.undo.en}
-                                  </span>
-                                </button>
-                              </>
-                            ) : variable ? (
-                              <div className="flex w-full items-center gap-2 sm:w-auto">
+                          {/* Right Controls: Counter Stepper (Fixed) or Stackable Points Adder (Variable) */}
+                          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end shrink-0">
+                            {variable ? (
+                              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                                 <input
                                   type="number"
                                   min={1}
@@ -487,45 +518,150 @@ export function MarkCompletionView({
                                     }
                                   }}
                                   onKeyDown={(e) =>
-                                    handleVariableKeyDown(e, member.id, task.id)
+                                    handleVariableKeyDown(
+                                      e,
+                                      member.id,
+                                      task.id,
+                                      count,
+                                      earnedPoints
+                                    )
                                   }
                                   placeholder="Pts"
-                                  aria-label={`Points for ${member.name} on ${task.name}`}
-                                  className="glass-input min-h-[44px] w-24 rounded-xl px-3 py-2 font-mono text-base tabular-nums sm:text-sm"
+                                  aria-label={`Add or subtract points for ${member.name} on ${task.name}`}
+                                  className="glass-input min-h-[42px] w-24 rounded-xl px-3 py-2 font-mono text-base tabular-nums sm:text-sm"
                                 />
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleVariableComplete(member.id, task.id)
+                                    handleVariableAdd(
+                                      member.id,
+                                      task.id,
+                                      count,
+                                      earnedPoints
+                                    )
                                   }
-                                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:flex-initial whitespace-nowrap"
+                                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:flex-initial whitespace-nowrap"
                                 >
-                                  <Check
+                                  <Plus
                                     className="h-4 w-4 shrink-0"
                                     aria-hidden="true"
                                   />
-                                  <span>
-                                    {LABELS.completionSection.markCompleted.en}
-                                  </span>
+                                  <span>Add Pts</span>
                                 </button>
+                                {hasCount && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleVariableSubtract(
+                                          member.id,
+                                          task.id,
+                                          count,
+                                          earnedPoints
+                                        )
+                                      }
+                                      title="Subtract entered points"
+                                      aria-label={`Subtract points for ${member.name} on ${task.name}`}
+                                      className="glass-button-secondary inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                                    >
+                                      <Minus
+                                        className="h-4 w-4 shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                      <span>Sub</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        onUpdateTaskCount(member.id, task.id, 0, 0);
+                                        clearDraftAndError(key);
+                                      }}
+                                      title="Reset points to 0"
+                                      aria-label={`Reset ${task.name} for ${member.name}`}
+                                      className="glass-button-secondary inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl px-2.5 py-2 text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-300 dark:hover:border-red-500/45 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:focus-visible:outline-sky-400"
+                                    >
+                                      <RotateCcw
+                                        className="h-4 w-4 shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onMarkCompleted(member.id, task.id)
-                                }
-                                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:w-auto whitespace-nowrap"
-                              >
-                                <Check
-                                  className="h-4 w-4 shrink-0"
-                                  aria-hidden="true"
-                                />
-                                <span>
-                                  {LABELS.completionSection.markCompleted.en} (+
-                                  {task.points})
-                                </span>
-                              </button>
+                              <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                                <div className="inline-flex flex-1 items-center justify-between gap-1 rounded-xl border border-slate-200/80 bg-white/70 p-1 dark:border-white/12 dark:bg-white/[0.06] sm:flex-initial">
+                                  <button
+                                    type="button"
+                                    disabled={count <= 0}
+                                    onClick={() =>
+                                      onUpdateTaskCount(
+                                        member.id,
+                                        task.id,
+                                        Math.max(0, count - 1),
+                                        0
+                                      )
+                                    }
+                                    aria-label={`Decrease count for ${task.name}`}
+                                    className="glass-button-secondary inline-flex h-10 w-10 items-center justify-center rounded-lg disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400"
+                                  >
+                                    <Minus
+                                      className="h-4 w-4 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+
+                                  <span
+                                    aria-live="polite"
+                                    className={`min-w-[48px] px-2 text-center font-mono text-base font-bold tabular-nums ${
+                                      hasCount
+                                        ? 'text-emerald-700 dark:text-emerald-300'
+                                        : 'text-slate-600 dark:text-slate-400'
+                                    }`}
+                                  >
+                                    {count}
+                                  </span>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onUpdateTaskCount(
+                                        member.id,
+                                        task.id,
+                                        count + 1,
+                                        0
+                                      )
+                                    }
+                                    aria-label={`Increase count for ${task.name} (+${task.points} pts)`}
+                                    className="inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                                  >
+                                    <Plus
+                                      className="h-4 w-4 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="font-mono text-xs tabular-nums">
+                                      +{task.points}
+                                    </span>
+                                  </button>
+                                </div>
+
+                                {hasCount && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onUpdateTaskCount(member.id, task.id, 0, 0)
+                                    }
+                                    title="Reset count to 0"
+                                    aria-label={`Reset count for ${task.name} to 0`}
+                                    className="glass-button-secondary inline-flex h-[48px] w-[44px] shrink-0 items-center justify-center rounded-xl text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-300 dark:hover:border-red-500/45 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:focus-visible:outline-sky-400"
+                                  >
+                                    <RotateCcw
+                                      className="h-4 w-4 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                )}
+                              </div>
                             )}
                           </div>
                         </li>

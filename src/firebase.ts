@@ -32,6 +32,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { createId, getSampleData } from './storage';
 import {
   AwardedPointsMap,
+  CompletionCountsMap,
   CompletionsMap,
   Member,
   Task,
@@ -249,6 +250,7 @@ export function subscribeToTrackerData(
     id: string;
     memberId: string;
     taskId: string;
+    count: number;
     awardedPoints: number;
   }[] = [];
 
@@ -275,6 +277,7 @@ export function subscribeToTrackerData(
     const taskIds = new Set(tasks.map((t) => t.id));
 
     const completions: CompletionsMap = {};
+    const completionCounts: CompletionCountsMap = {};
     const awardedPoints: AwardedPointsMap = {};
 
     for (const comp of rawCompletions) {
@@ -285,8 +288,10 @@ export function subscribeToTrackerData(
       if (!completions[comp.memberId].includes(comp.taskId)) {
         completions[comp.memberId].push(comp.taskId);
       }
+      const key = `${comp.memberId}:${comp.taskId}`;
+      completionCounts[key] = comp.count;
       if (comp.awardedPoints > 0) {
-        awardedPoints[`${comp.memberId}:${comp.taskId}`] = comp.awardedPoints;
+        awardedPoints[key] = comp.awardedPoints;
       }
     }
 
@@ -295,6 +300,7 @@ export function subscribeToTrackerData(
       members: validMembers,
       tasks,
       completions,
+      completionCounts,
       awardedPoints,
     });
   };
@@ -394,10 +400,15 @@ export function subscribeToTrackerData(
     (snapshot) => {
       rawCompletions = snapshot.docs.map((d) => {
         const v = d.data();
+        const rawCount =
+          typeof v.count === 'number' && Number.isFinite(v.count) && v.count >= 1
+            ? Math.trunc(v.count)
+            : 1;
         return {
           id: typeof v.id === 'string' ? v.id : d.id,
           memberId: typeof v.memberId === 'string' ? v.memberId : '',
           taskId: typeof v.taskId === 'string' ? v.taskId : '',
+          count: rawCount,
           awardedPoints:
             typeof v.awardedPoints === 'number' ? v.awardedPoints : 0,
         };
@@ -626,43 +637,69 @@ export async function deleteTaskInDb(
   }
 }
 
+export async function setTaskCompletionInDb(
+  memberId: string,
+  taskId: string,
+  nextCount: number,
+  nextAwardedPoints = 0
+): Promise<void> {
+  const id = dbCompletionId(memberId, taskId);
+  const path = `completions/${id}`;
+  const ref = doc(db, 'completions', id);
+
+  if (nextCount <= 0) {
+    try {
+      await deleteDoc(ref);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+    return;
+  }
+
+  const safeCount = Math.min(10000, Math.max(1, Math.trunc(nextCount)));
+  const safeAwarded =
+    typeof nextAwardedPoints === 'number' && nextAwardedPoints > 0
+      ? Math.min(1000000, Math.trunc(nextAwardedPoints))
+      : 0;
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        count: safeCount,
+        awardedPoints: safeAwarded,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id,
+        memberId,
+        taskId,
+        count: safeCount,
+        awardedPoints: safeAwarded,
+        publicVisible: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export async function markCompletedInDb(
   memberId: string,
   taskId: string,
   customPoints?: number
 ): Promise<void> {
-  const id = dbCompletionId(memberId, taskId);
-  const safeAwarded =
-    typeof customPoints === 'number' && customPoints > 0
-      ? Math.min(100000, Math.trunc(customPoints))
-      : 0;
-  const path = `completions/${id}`;
-  try {
-    await setDoc(doc(db, 'completions', id), {
-      id,
-      memberId,
-      taskId,
-      awardedPoints: safeAwarded,
-      publicVisible: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
+  await setTaskCompletionInDb(memberId, taskId, 1, customPoints ?? 0);
 }
 
 export async function undoCompletedInDb(
   memberId: string,
   taskId: string
 ): Promise<void> {
-  const id = dbCompletionId(memberId, taskId);
-  const path = `completions/${id}`;
-  try {
-    await deleteDoc(doc(db, 'completions', id));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  await setTaskCompletionInDb(memberId, taskId, 0, 0);
 }
 
 export async function resetAllInDb(data: TrackerData): Promise<void> {
@@ -768,6 +805,7 @@ export async function loadSampleDataInDb(): Promise<void> {
           id: compId,
           memberId: mappedMemberId,
           taskId: mappedTaskId,
+          count: 1,
           awardedPoints: customPts,
           publicVisible: true,
           createdAt: serverTimestamp(),

@@ -4,7 +4,7 @@ export interface BiText {
 }
 
 export const LABELS = {
-  appTitle: { en: 'Team Points Tracker', hi: 'टीम पॉइंट्स ट्रैकर' },
+  appTitle: { en: 'Pookie Tracker', hi: 'पूकी ट्रैकर' },
   hindiToggle: { en: 'Hindi Labels', hi: 'हिंदी लेबल' },
   tabs: {
     teams: { en: 'Teams & Members', hi: 'टीमें और सदस्य' },

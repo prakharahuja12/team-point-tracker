@@ -30,13 +30,17 @@ export interface Task {
 }
 
 /**
- * Maps each memberId to a deduplicated list of completed taskIds.
- * Enforces that each member can complete any task at most once.
+ * Maps each memberId to a deduplicated list of taskIds with count >= 1.
  */
 export type CompletionsMap = Record<string, string[]>;
 
 /**
- * Maps `${memberId}:${taskId}` to exact points awarded by the mentor
+ * Maps `${memberId}:${taskId}` to the number of times the member completed the task (>= 1).
+ */
+export type CompletionCountsMap = Record<string, number>;
+
+/**
+ * Maps `${memberId}:${taskId}` to cumulative points awarded by the mentor
  * for variable-points tasks.
  */
 export type AwardedPointsMap = Record<string, number>;
@@ -46,6 +50,7 @@ export interface TrackerData {
   members: Member[];
   tasks: Task[];
   completions: CompletionsMap;
+  completionCounts?: CompletionCountsMap;
   awardedPoints?: AwardedPointsMap;
 }
 
