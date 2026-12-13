@@ -513,7 +513,7 @@ export function TeamsMembersView({
                   className="glass-panel overflow-hidden rounded-2xl"
                 >
                   {/* Team Header Bar */}
-                  <div className="border-b border-slate-200/75 bg-white/45 px-4 py-3.5 dark:border-white/10 dark:bg-white/[0.04] sm:px-5 sm:py-4">
+                  <div className="border-b border-white/60 bg-white/25 px-4 py-3.5 dark:border-white/12 dark:bg-white/[0.04] sm:px-5 sm:py-4">
                     {isEditingThisTeam ? (
                       <div className="space-y-3">
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -629,7 +629,7 @@ export function TeamsMembersView({
                   <div
                     role="tablist"
                     aria-label={`${team.name} sections`}
-                    className="flex border-b border-slate-200/75 bg-white/30 px-4 dark:border-white/10 dark:bg-white/[0.02] sm:px-5"
+                    className="flex border-b border-white/60 bg-white/15 px-4 dark:border-white/12 dark:bg-white/[0.02] sm:px-5"
                   >
                     <button
                       type="button"
@@ -680,7 +680,7 @@ export function TeamsMembersView({
                   {/* Team Panel Content */}
                   <div key={activeTeamPanel} className="animate-panel-reveal">
                     {activeTeamPanel === 'mentor' ? (
-                      <div className="bg-white/25 p-4 dark:bg-white/[0.015] sm:p-5">
+                      <div className="bg-transparent p-4 sm:p-5">
                         {isEditingThisMentor ? (
                           <div className="space-y-3">
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -798,7 +798,7 @@ export function TeamsMembersView({
                         {formatBi(LABELS.membersSection.noMembers, showHindi)}
                       </div>
                     ) : (
-                      <ul className="divide-y divide-slate-200/70 dark:divide-white/10">
+                      <ul className="divide-y divide-white/55 dark:divide-white/10">
                         {teamMembers.map((member) => {
                           const points = getMemberPoints(
                             member.id,
@@ -823,7 +823,7 @@ export function TeamsMembersView({
                           return (
                             <li
                               key={member.id}
-                              className="bg-white/25 px-4 py-3.5 transition-colors duration-150 hover:bg-white/50 dark:bg-white/[0.015] dark:hover:bg-white/[0.05] sm:px-5"
+                              className="bg-transparent px-4 py-3.5 transition-colors duration-150 hover:bg-white/35 dark:hover:bg-white/[0.05] sm:px-5"
                             >
                               {isEditing ? (
                                 <div className="space-y-3">

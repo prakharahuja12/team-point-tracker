@@ -418,7 +418,7 @@ export function TasksView({
         ) : (
           <div className="glass-panel overflow-hidden rounded-2xl">
             {/* Mobile Task Cards (no horizontal scroll) */}
-            <ul className="divide-y divide-slate-200/70 dark:divide-white/10 sm:hidden">
+            <ul className="divide-y divide-white/55 dark:divide-white/10 sm:hidden">
               {filteredTasks.map((task) => {
                 const isEditing = isAdmin && editingTaskId === task.id;
                 const completedMembers = getCompletedMembers(task);
@@ -532,7 +532,7 @@ export function TasksView({
                 return (
                   <li
                     key={task.id}
-                    className="bg-white/25 p-4 dark:bg-white/[0.015]"
+                    className="bg-transparent p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -673,7 +673,7 @@ export function TasksView({
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
+                  <tr className="border-b border-white/60 bg-white/25 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-400">
                     <th className="px-5 py-3.5">
                       {formatBi(LABELS.tasksSection.taskName, showHindi)}
                     </th>
@@ -687,7 +687,7 @@ export function TasksView({
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
+                <tbody className="divide-y divide-white/55 dark:divide-white/10">
                   {filteredTasks.map((task) => {
                     const isEditing = isAdmin && editingTaskId === task.id;
                     const completedMembers = getCompletedMembers(task);
@@ -806,7 +806,7 @@ export function TasksView({
 
                     return (
                       <Fragment key={task.id}>
-                        <tr className="bg-white/25 transition-colors duration-150 hover:bg-white/60 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]">
+                        <tr className="bg-transparent transition-colors duration-150 hover:bg-white/35 dark:hover:bg-white/[0.06]">
                           <td className="px-5 py-4">
                             <div className="text-base font-semibold text-slate-900 dark:text-slate-50">
                               {task.name}

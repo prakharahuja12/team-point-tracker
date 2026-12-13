@@ -75,13 +75,13 @@ export function LeagueSummaryStrip({
   return (
     <section
       aria-label="League overview"
-      className="glass-panel mb-6 grid grid-cols-2 divide-x divide-y divide-slate-200/70 overflow-hidden rounded-2xl dark:divide-white/10 sm:mb-8 lg:grid-cols-4 lg:divide-y-0"
+      className="glass-panel mb-6 grid grid-cols-2 divide-x divide-y divide-white/60 overflow-hidden rounded-2xl dark:divide-white/12 sm:mb-8 lg:grid-cols-4 lg:divide-y-0"
     >
       {/* 1. Leading Team */}
       <button
         type="button"
         onClick={() => onNavigateTab('team-leaderboard')}
-        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-white/25 p-3.5 text-left transition-colors duration-150 hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:bg-white/[0.02] dark:hover:bg-white/[0.08] dark:focus-visible:outline-sky-400 sm:p-4"
+        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-transparent p-3.5 text-left transition-colors duration-150 hover:bg-white/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:hover:bg-white/[0.07] dark:focus-visible:outline-sky-400 sm:p-4"
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 sm:text-xs">
           <Trophy
@@ -119,7 +119,7 @@ export function LeagueSummaryStrip({
       <button
         type="button"
         onClick={() => onNavigateTab('member-leaderboard')}
-        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-white/25 p-3.5 text-left transition-colors duration-150 hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:bg-white/[0.02] dark:hover:bg-white/[0.08] dark:focus-visible:outline-sky-400 sm:p-4"
+        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-transparent p-3.5 text-left transition-colors duration-150 hover:bg-white/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:hover:bg-white/[0.07] dark:focus-visible:outline-sky-400 sm:p-4"
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 sm:text-xs">
           <Award
@@ -156,7 +156,7 @@ export function LeagueSummaryStrip({
         onClick={() =>
           onNavigateTab(isAdmin ? 'completion' : 'member-leaderboard')
         }
-        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-white/25 p-3.5 text-left transition-colors duration-150 hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:bg-white/[0.02] dark:hover:bg-white/[0.08] dark:focus-visible:outline-sky-400 sm:p-4"
+        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-transparent p-3.5 text-left transition-colors duration-150 hover:bg-white/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:hover:bg-white/[0.07] dark:focus-visible:outline-sky-400 sm:p-4"
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 sm:text-xs">
           <CheckSquare
@@ -193,7 +193,7 @@ export function LeagueSummaryStrip({
       <button
         type="button"
         onClick={() => onNavigateTab('tasks')}
-        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-white/25 p-3.5 text-left transition-colors duration-150 hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:bg-white/[0.02] dark:hover:bg-white/[0.08] dark:focus-visible:outline-sky-400 sm:p-4"
+        className="group flex min-w-0 flex-col items-start justify-between gap-2 bg-transparent p-3.5 text-left transition-colors duration-150 hover:bg-white/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:hover:bg-white/[0.07] dark:focus-visible:outline-sky-400 sm:p-4"
       >
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 sm:text-xs">
           <Zap

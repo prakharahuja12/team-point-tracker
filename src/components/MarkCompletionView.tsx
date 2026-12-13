@@ -480,8 +480,8 @@ export function MarkCompletionView({
                   aria-expanded={isExpanded}
                   className={`block w-full px-4 py-3.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 sm:px-5 sm:py-4 ${
                     isExpanded
-                      ? 'border-b border-slate-200/75 bg-white/55 dark:border-white/10 dark:bg-white/[0.06]'
-                      : 'bg-white/25 hover:bg-white/55 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]'
+                      ? 'border-b border-white/60 bg-white/25 dark:border-white/12 dark:bg-white/[0.05]'
+                      : 'bg-transparent hover:bg-white/35 dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -538,7 +538,7 @@ export function MarkCompletionView({
 
                 {/* Task Counter Rows (Shown when expanded) */}
                 {isExpanded && (
-                  <ul className="animate-panel-reveal divide-y divide-slate-200/70 dark:divide-white/10">
+                  <ul className="animate-panel-reveal divide-y divide-white/55 dark:divide-white/10">
                     {data.tasks.map((task) => {
                       const count = getCompletionCount(
                         member.id,
@@ -565,8 +565,8 @@ export function MarkCompletionView({
                           key={task.id}
                           className={`flex flex-col gap-3 px-4 py-3.5 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
                             hasCount
-                              ? 'bg-emerald-50/50 dark:bg-emerald-500/10'
-                              : 'bg-white/25 dark:bg-white/[0.015]'
+                              ? 'bg-emerald-50/35 dark:bg-emerald-500/10'
+                              : 'bg-transparent'
                           }`}
                         >
                           <div className="min-w-0">

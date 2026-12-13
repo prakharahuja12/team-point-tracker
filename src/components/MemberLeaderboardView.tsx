@@ -77,7 +77,7 @@ export function MemberLeaderboardView({
     if (points <= 0) {
       return {
         rowBg:
-          'bg-white/25 hover:bg-white/60 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]',
+          'bg-transparent hover:bg-white/35 dark:hover:bg-white/[0.06]',
         medalLabel: null as string | null,
         rankTextClass: 'text-slate-500 dark:text-slate-400',
         medalColorClass: '',
@@ -89,20 +89,20 @@ export function MemberLeaderboardView({
     if (rank === 1) {
       return {
         rowBg:
-          'bg-amber-50/55 hover:bg-amber-50/85 dark:bg-amber-500/12 dark:hover:bg-amber-500/18',
+          'bg-amber-50/35 hover:bg-amber-50/60 dark:bg-amber-500/10 dark:hover:bg-amber-500/16',
         medalLabel: formatBi(LABELS.leaderboards.gold, showHindi),
         rankTextClass: 'text-amber-700 dark:text-amber-300 font-bold',
         medalColorClass: 'text-amber-600 dark:text-amber-400',
         pointsClass: 'text-blue-700 dark:text-sky-300',
         barClass: 'bg-blue-600 dark:bg-sky-400',
         cardHighlight:
-          'ring-1 ring-amber-300/80 bg-amber-50/45 dark:ring-amber-400/35 dark:bg-amber-500/10',
+          'ring-1 ring-amber-300/80 dark:ring-amber-400/35',
       };
     }
     if (rank === 2) {
       return {
         rowBg:
-          'bg-slate-50/55 hover:bg-white/75 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]',
+          'bg-white/15 hover:bg-white/45 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]',
         medalLabel: formatBi(LABELS.leaderboards.silver, showHindi),
         rankTextClass: 'text-slate-600 dark:text-slate-300 font-bold',
         medalColorClass: 'text-slate-500 dark:text-slate-300',
@@ -114,7 +114,7 @@ export function MemberLeaderboardView({
     if (rank === 3) {
       return {
         rowBg:
-          'bg-orange-50/40 hover:bg-orange-50/70 dark:bg-orange-500/10 dark:hover:bg-orange-500/16',
+          'bg-orange-50/25 hover:bg-orange-50/50 dark:bg-orange-500/8 dark:hover:bg-orange-500/14',
         medalLabel: formatBi(LABELS.leaderboards.bronze, showHindi),
         rankTextClass: 'text-orange-700 dark:text-orange-300 font-bold',
         medalColorClass: 'text-orange-600 dark:text-orange-400',
@@ -125,7 +125,7 @@ export function MemberLeaderboardView({
     }
     return {
       rowBg:
-        'bg-white/25 hover:bg-white/60 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]',
+        'bg-transparent hover:bg-white/35 dark:hover:bg-white/[0.06]',
       medalLabel: null as string | null,
       rankTextClass: 'text-slate-500 dark:text-slate-400',
       medalColorClass: '',
@@ -357,7 +357,7 @@ export function MemberLeaderboardView({
       ) : (
         <div className="glass-panel overflow-hidden rounded-2xl">
           {/* Mobile Standings List (no horizontal scroll) */}
-          <ul className="divide-y divide-slate-200/70 dark:divide-white/10 sm:hidden">
+          <ul className="divide-y divide-white/55 dark:divide-white/10 sm:hidden">
             {filteredRows.map((row) => {
               const style = getRankStyle(row.rank, row.totalPoints);
               const pct =
@@ -427,7 +427,7 @@ export function MemberLeaderboardView({
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
+                <tr className="border-b border-white/60 bg-white/25 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-400">
                   <th className="px-5 py-3.5 whitespace-nowrap">
                     {formatBi(LABELS.leaderboards.rank, showHindi)}
                   </th>
@@ -442,7 +442,7 @@ export function MemberLeaderboardView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
+              <tbody className="divide-y divide-white/55 dark:divide-white/10">
                 {filteredRows.map((row) => {
                   const style = getRankStyle(row.rank, row.totalPoints);
                   const pct =

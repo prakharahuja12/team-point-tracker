@@ -203,6 +203,8 @@ export default function App() {
     }
   });
 
+  const backdropLayerRef = useRef<HTMLDivElement | null>(null);
+  const backdropGlowRef = useRef<HTMLDivElement | null>(null);
   const themeFallbackTimerRef = useRef<number | null>(null);
   const hoverNavTimerRef = useRef<number | null>(null);
   const persistedDataRef = useRef<TrackerData>(getEmptyData());
@@ -255,6 +257,83 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    let rafId: number | null = null;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let pointerTargetX = 50;
+    let pointerTargetY = 30;
+    let pointerCurrentX = 50;
+    let pointerCurrentY = 30;
+
+    const animate = () => {
+      currentX += (targetX - currentX) * 0.08;
+      currentY += (targetY - currentY) * 0.08;
+      pointerCurrentX += (pointerTargetX - pointerCurrentX) * 0.09;
+      pointerCurrentY += (pointerTargetY - pointerCurrentY) * 0.09;
+
+      if (backdropLayerRef.current) {
+        backdropLayerRef.current.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0)`;
+      }
+      if (backdropGlowRef.current) {
+        backdropGlowRef.current.style.transform = `translate3d(${((pointerCurrentX - 50) * 0.65).toFixed(2)}vw, ${((pointerCurrentY - 30) * 0.65).toFixed(2)}vh, 0)`;
+      }
+
+      if (
+        Math.abs(targetX - currentX) > 0.05 ||
+        Math.abs(targetY - currentY) > 0.05 ||
+        Math.abs(pointerTargetX - pointerCurrentX) > 0.05 ||
+        Math.abs(pointerTargetY - pointerCurrentY) > 0.05
+      ) {
+        rafId = window.requestAnimationFrame(animate);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const schedule = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(animate);
+      }
+    };
+
+    const handleMove = (e: globalThis.PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      const nx = e.clientX / vw - 0.5;
+      const ny = e.clientY / vh - 0.5;
+      targetX = -nx * 20;
+      targetY = -ny * 16;
+      pointerTargetX = (e.clientX / vw) * 100;
+      pointerTargetY = (e.clientY / vh) * 100;
+      schedule();
+    };
+
+    const handleLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      pointerTargetX = 50;
+      pointerTargetY = 30;
+      schedule();
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerleave', handleLeave);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerleave', handleLeave);
+    };
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
 
@@ -262,7 +341,7 @@ export default function App() {
     if (themeColorMeta) {
       themeColorMeta.setAttribute(
         'content',
-        theme === 'dark' ? '#070D1A' : '#2563EB'
+        theme === 'dark' ? '#080C14' : '#DDE3EC'
       );
     }
 
@@ -759,28 +838,34 @@ export default function App() {
 
   return (
     <div className="relative flex min-h-screen flex-col text-slate-900 dark:text-slate-100">
-      {/* GPU-friendly Fixed Backdrop Layers (smooth cross-fade on fallback) */}
+      {/* Pure Monochrome Neutral Backdrop for Crisp Glassmorphism (zero color gradients) */}
       <div
         aria-hidden="true"
-        className="app-backdrop-light pointer-events-none fixed inset-0 -z-20"
-      />
-      <div
-        aria-hidden="true"
-        className="app-backdrop-dark pointer-events-none fixed inset-0 -z-20 opacity-0 dark:opacity-100"
-      />
-
-      {/* Subtle Ambient Floating Glass Light Orbs */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#DDE3EC] dark:bg-[#080C14]"
       >
-        <div className="animate-ambient-float absolute -top-24 -left-20 h-72 w-72 rounded-full bg-sky-300/30 blur-3xl dark:bg-sky-500/18 sm:h-96 sm:w-96" />
-        <div className="animate-ambient-float-alt absolute top-1/4 -right-24 h-72 w-72 rounded-full bg-indigo-300/25 blur-3xl dark:bg-indigo-500/18 sm:h-96 sm:w-96" />
-        <div className="animate-ambient-float absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-emerald-300/20 blur-3xl dark:bg-emerald-500/12 sm:h-80 sm:w-80" />
+        {/* Subtle cursor-parallax monochrome architectural grid & sculpted neutral light */}
+        <div
+          ref={backdropLayerRef}
+          className="absolute -inset-8 will-change-transform"
+        >
+          <div className="studio-grid-light absolute inset-0 opacity-100 dark:opacity-0" />
+          <div className="studio-grid-dark absolute inset-0 opacity-0 dark:opacity-100" />
+
+          {/* Clean neutral studio light reflections (strictly white/slate monochrome) */}
+          <div className="absolute -top-32 left-[12%] h-[34rem] w-[34rem] rounded-full bg-white/75 blur-[110px] dark:bg-white/[0.06]" />
+          <div className="absolute top-[38%] -right-24 h-[30rem] w-[30rem] rounded-full bg-slate-400/25 blur-[110px] dark:bg-slate-400/[0.05]" />
+          <div className="absolute -bottom-32 left-[28%] h-[28rem] w-[38rem] rounded-full bg-white/60 blur-[120px] dark:bg-white/[0.04]" />
+        </div>
+
+        {/* Soft monochrome cursor highlight that gently refracts behind frosted glass cards */}
+        <div
+          ref={backdropGlowRef}
+          className="absolute left-1/2 top-[30%] -ml-72 -mt-72 h-[36rem] w-[36rem] rounded-full bg-white/55 blur-[100px] will-change-transform dark:bg-white/[0.055]"
+        />
       </div>
 
       {/* Top Bar: Sticky frosted mobile header & 3-zone desktop header */}
-      <header className="glass-bar sticky top-0 z-30 border-b border-white/75 dark:border-white/10">
+      <header className="glass-bar sticky top-0 z-30 border-b border-white/80 dark:border-white/15">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-3.5">
           {/* Zone 1: Brand Logo & Title */}
           <button
