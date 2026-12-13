@@ -28,25 +28,25 @@ export function TeamLeaderboardView({
     <div className="space-y-6 text-left">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900">
+          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
             {formatBi(LABELS.leaderboards.teamHeading, showHindi)}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {LABELS.leaderboards.teamSubtitle.en}
             {showHindi && (
-              <span className="mt-0.5 block text-slate-600">
+              <span className="mt-0.5 block text-slate-600 dark:text-slate-400">
                 {LABELS.leaderboards.teamSubtitle.hi}
               </span>
             )}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-          <p className="font-mono text-sm text-slate-600 tabular-nums">
+          <p className="font-mono text-sm text-slate-600 tabular-nums dark:text-slate-400">
             {rows.length} {rows.length === 1 ? 'team' : 'teams'}
             <span className="mx-2" aria-hidden="true">
               ·
             </span>
-            <span className="font-semibold text-blue-700">
+            <span className="font-semibold text-blue-700 dark:text-sky-300">
               {totalTeamPoints} {LABELS.actions.pts.en} combined
             </span>
           </p>
@@ -54,9 +54,12 @@ export function TeamLeaderboardView({
             type="button"
             disabled={rows.length === 0}
             onClick={() => exportTeamLeaderboardPdf(rows)}
-            className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 transition-all duration-150 hover:border-blue-300 hover:text-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-100 dark:hover:border-sky-400/50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400 whitespace-nowrap shrink-0"
           >
-            <FileDown className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+            <FileDown
+              className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
+              aria-hidden="true"
+            />
             <span>{formatBi(LABELS.actions.exportPdf, showHindi)}</span>
           </button>
         </div>
@@ -64,18 +67,18 @@ export function TeamLeaderboardView({
 
       {/* Leading Team Spotlight Banner */}
       {leader && (
-        <div className="glass-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-blue-50/45 p-5 ring-1 ring-blue-300/70">
+        <div className="glass-panel glass-card-interactive flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-blue-50/45 p-5 ring-1 ring-blue-300/70 dark:bg-sky-500/10 dark:ring-sky-400/35">
           <div className="flex items-center gap-4">
             <TeamCrest name={leader.teamName} highlighted size="md" />
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-blue-700">
+              <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-blue-700 dark:text-sky-300">
                 <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{formatBi(LABELS.leaderboards.leadingTeam, showHindi)}</span>
               </div>
-              <h3 className="mt-1 font-[var(--font-display)] text-3xl font-bold leading-none tracking-wide text-slate-900">
+              <h3 className="mt-1 font-[var(--font-display)] text-3xl font-bold leading-none tracking-wide text-slate-900 dark:text-slate-50">
                 {leader.teamName}
               </h3>
-              <p className="mt-1.5 text-sm text-slate-600 tabular-nums">
+              <p className="mt-1.5 text-sm text-slate-600 tabular-nums dark:text-slate-400">
                 {leader.memberCount}{' '}
                 {leader.memberCount === 1 ? 'member' : 'members'}
                 {leader.mentorName?.trim() && (
@@ -106,10 +109,10 @@ export function TeamLeaderboardView({
           </div>
 
           <div className="text-left sm:text-right">
-            <p className="font-mono text-3xl font-bold leading-none text-blue-700 tabular-nums">
+            <p className="font-mono text-3xl font-bold leading-none text-blue-700 tabular-nums dark:text-sky-300">
               {leader.totalPoints}
             </p>
-            <p className="mt-1 font-mono text-xs text-slate-500">
+            <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
               {LABELS.leaderboards.totalPoints.en}
             </p>
           </div>
@@ -119,7 +122,7 @@ export function TeamLeaderboardView({
       {/* Standings Table */}
       {rows.length === 0 ? (
         <div className="glass-panel rounded-2xl p-6 text-left">
-          <p className="text-base text-slate-600">
+          <p className="text-base text-slate-600 dark:text-slate-400">
             {isAdmin
               ? 'No teams yet. Add teams and members to see the team standings.'
               : 'No teams ranked yet. Check back once your mentor adds teams and scores.'}
@@ -128,7 +131,7 @@ export function TeamLeaderboardView({
             <button
               type="button"
               onClick={() => onNavigateTab('teams')}
-              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 whitespace-nowrap"
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
             >
               Go to {LABELS.tabs.teams.en}
             </button>
@@ -137,7 +140,7 @@ export function TeamLeaderboardView({
       ) : (
         <div className="glass-panel overflow-hidden rounded-2xl">
           {/* Mobile Standings List (no horizontal scroll) */}
-          <ul className="divide-y divide-slate-200/70 sm:hidden">
+          <ul className="divide-y divide-slate-200/70 dark:divide-white/10 sm:hidden">
             {rows.map((row) => {
               const isLeading = row.rank === 1 && row.totalPoints > 0;
               const pct =
@@ -149,7 +152,9 @@ export function TeamLeaderboardView({
                 <li
                   key={row.teamId}
                   className={`px-4 py-3.5 transition-colors duration-150 ${
-                    isLeading ? 'bg-blue-50/50' : 'bg-white/25'
+                    isLeading
+                      ? 'bg-blue-50/50 dark:bg-sky-500/12'
+                      : 'bg-white/25 dark:bg-white/[0.015]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -157,8 +162,8 @@ export function TeamLeaderboardView({
                       <span
                         className={`font-mono text-sm tabular-nums shrink-0 ${
                           isLeading
-                            ? 'font-bold text-blue-700'
-                            : 'text-slate-500'
+                            ? 'font-bold text-blue-700 dark:text-sky-300'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         #{row.rank}
@@ -173,20 +178,20 @@ export function TeamLeaderboardView({
                           <p
                             className={`truncate text-base ${
                               isLeading
-                                ? 'font-bold text-slate-900'
-                                : 'font-semibold text-slate-900'
+                                ? 'font-bold text-slate-900 dark:text-slate-50'
+                                : 'font-semibold text-slate-900 dark:text-slate-100'
                             }`}
                           >
                             {row.teamName}
                           </p>
                           {isLeading && (
                             <Trophy
-                              className="h-3.5 w-3.5 shrink-0 text-blue-600"
+                              className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400"
                               aria-label={LABELS.leaderboards.leadingTeam.en}
                             />
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-600 tabular-nums">
+                        <p className="mt-0.5 truncate text-xs text-slate-600 tabular-nums dark:text-slate-400">
                           {row.memberCount}{' '}
                           {row.memberCount === 1 ? 'member' : 'members'}
                           {row.mentorName?.trim() && (
@@ -203,22 +208,25 @@ export function TeamLeaderboardView({
 
                     <p
                       className={`font-mono text-base font-bold tabular-nums whitespace-nowrap shrink-0 ${
-                        isLeading ? 'text-blue-700' : 'text-slate-900'
+                        isLeading
+                          ? 'text-blue-700 dark:text-sky-300'
+                          : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
                       {row.totalPoints} {LABELS.actions.pts.en}
                     </p>
                   </div>
                   <div
-                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75"
+                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor: isLeading ? '#2563EB' : '#94A3B8',
-                      }}
+                      className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                        isLeading
+                          ? 'bg-blue-600 dark:bg-sky-400'
+                          : 'bg-slate-400 dark:bg-slate-500'
+                      }`}
+                      style={{ width: `${pct}%` }}
                     />
                   </div>
                 </li>
@@ -230,7 +238,7 @@ export function TeamLeaderboardView({
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600">
+                <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
                   <th className="px-5 py-3.5 whitespace-nowrap">
                     {formatBi(LABELS.leaderboards.rank, showHindi)}
                   </th>
@@ -245,7 +253,7 @@ export function TeamLeaderboardView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70">
+              <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
                 {rows.map((row) => {
                   const isLeading = row.rank === 1 && row.totalPoints > 0;
                   const pct =
@@ -258,8 +266,8 @@ export function TeamLeaderboardView({
                       key={row.teamId}
                       className={`transition-colors duration-150 ${
                         isLeading
-                          ? 'bg-blue-50/50 hover:bg-blue-50/80'
-                          : 'bg-white/25 hover:bg-white/60'
+                          ? 'bg-blue-50/50 hover:bg-blue-50/80 dark:bg-sky-500/12 dark:hover:bg-sky-500/18'
+                          : 'bg-white/25 hover:bg-white/60 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       <td className="px-5 py-4 whitespace-nowrap">
@@ -267,16 +275,16 @@ export function TeamLeaderboardView({
                           <span
                             className={`font-mono text-base tabular-nums ${
                               isLeading
-                                ? 'font-bold text-blue-700'
-                                : 'text-slate-500'
+                                ? 'font-bold text-blue-700 dark:text-sky-300'
+                                : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             #{row.rank}
                           </span>
                           {isLeading && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300">
                               <Trophy
-                                className="h-4 w-4 shrink-0 text-blue-600"
+                                className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
                                 aria-hidden="true"
                               />
                               <span>
@@ -297,38 +305,41 @@ export function TeamLeaderboardView({
                             <p
                               className={`text-base ${
                                 isLeading
-                                  ? 'font-bold text-slate-900'
-                                  : 'font-semibold text-slate-900'
+                                  ? 'font-bold text-slate-900 dark:text-slate-50'
+                                  : 'font-semibold text-slate-900 dark:text-slate-100'
                               }`}
                             >
                               {row.teamName}
                             </p>
                             {row.mentorName?.trim() && (
-                              <p className="mt-0.5 text-xs text-slate-600">
+                              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                                 Mentor: {row.mentorName.trim()}
                               </p>
                             )}
                             <div
-                              className="mt-1.5 h-1.5 w-44 max-w-full overflow-hidden rounded-full bg-slate-200/75"
+                              className="mt-1.5 h-1.5 w-44 max-w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
                               aria-hidden="true"
                             >
                               <div
-                                className="h-full rounded-full"
-                                style={{
-                                  width: `${pct}%`,
-                                  backgroundColor: isLeading ? '#2563EB' : '#94A3B8',
-                                }}
+                                className={`h-full rounded-full transition-[width] duration-500 ease-out ${
+                                  isLeading
+                                    ? 'bg-blue-600 dark:bg-sky-400'
+                                    : 'bg-slate-400 dark:bg-slate-500'
+                                }`}
+                                style={{ width: `${pct}%` }}
                               />
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-right font-mono text-sm text-slate-600 tabular-nums whitespace-nowrap">
+                      <td className="px-5 py-4 text-right font-mono text-sm text-slate-600 tabular-nums dark:text-slate-400 whitespace-nowrap">
                         {row.memberCount}
                       </td>
                       <td
                         className={`px-5 py-4 text-right font-mono text-base font-bold tabular-nums whitespace-nowrap ${
-                          isLeading ? 'text-blue-700' : 'text-slate-900'
+                          isLeading
+                            ? 'text-blue-700 dark:text-sky-300'
+                            : 'text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         {row.totalPoints} {LABELS.actions.pts.en}

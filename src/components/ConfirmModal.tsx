@@ -40,23 +40,23 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-sm"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-sm dark:bg-slate-950/70"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
       onClick={onCancel}
     >
       <div
-        className="glass-modal max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 text-left sm:p-6"
+        className="glass-modal animate-modal-in max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl p-5 text-left sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2
           id="confirm-modal-title"
-          className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900"
+          className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900 dark:text-slate-50"
         >
           {title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {description}
         </p>
 
@@ -64,10 +64,10 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className={`min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 whitespace-nowrap shrink-0 ${
+            className={`min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 whitespace-nowrap shrink-0 ${
               destructive
-                ? 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600'
-                : 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-blue-600'
+                ? 'bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600 dark:bg-red-500 dark:hover:bg-red-400 dark:focus-visible:outline-red-400'
+                : 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400'
             }`}
           >
             {confirmLabel}
@@ -76,7 +76,7 @@ export function ConfirmModal({
             ref={cancelBtnRef}
             type="button"
             onClick={onCancel}
-            className="glass-button-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap shrink-0"
+            className="glass-button-secondary min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap shrink-0"
           >
             {cancelLabel}
           </button>

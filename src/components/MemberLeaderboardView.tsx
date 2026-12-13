@@ -23,55 +23,61 @@ export function MemberLeaderboardView({
   const getRankStyle = (rank: number, points: number) => {
     if (points <= 0) {
       return {
-        rowBg: 'bg-white/25 hover:bg-white/60',
+        rowBg:
+          'bg-white/25 hover:bg-white/60 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]',
         medalLabel: null as string | null,
-        rankTextClass: 'text-slate-500',
+        rankTextClass: 'text-slate-500 dark:text-slate-400',
         medalColorClass: '',
-        pointsClass: 'text-slate-800',
-        barColor: '#94A3B8',
+        pointsClass: 'text-slate-800 dark:text-slate-100',
+        barClass: 'bg-slate-400 dark:bg-slate-500',
         cardHighlight: '',
       };
     }
     if (rank === 1) {
       return {
-        rowBg: 'bg-amber-50/55 hover:bg-amber-50/85',
+        rowBg:
+          'bg-amber-50/55 hover:bg-amber-50/85 dark:bg-amber-500/12 dark:hover:bg-amber-500/18',
         medalLabel: formatBi(LABELS.leaderboards.gold, showHindi),
-        rankTextClass: 'text-amber-700 font-bold',
-        medalColorClass: 'text-amber-600',
-        pointsClass: 'text-blue-700',
-        barColor: '#2563EB',
-        cardHighlight: 'ring-1 ring-amber-300/80 bg-amber-50/45',
+        rankTextClass: 'text-amber-700 dark:text-amber-300 font-bold',
+        medalColorClass: 'text-amber-600 dark:text-amber-400',
+        pointsClass: 'text-blue-700 dark:text-sky-300',
+        barClass: 'bg-blue-600 dark:bg-sky-400',
+        cardHighlight:
+          'ring-1 ring-amber-300/80 bg-amber-50/45 dark:ring-amber-400/35 dark:bg-amber-500/10',
       };
     }
     if (rank === 2) {
       return {
-        rowBg: 'bg-slate-50/55 hover:bg-white/75',
+        rowBg:
+          'bg-slate-50/55 hover:bg-white/75 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]',
         medalLabel: formatBi(LABELS.leaderboards.silver, showHindi),
-        rankTextClass: 'text-slate-600 font-bold',
-        medalColorClass: 'text-slate-500',
-        pointsClass: 'text-slate-900',
-        barColor: '#64748B',
+        rankTextClass: 'text-slate-600 dark:text-slate-300 font-bold',
+        medalColorClass: 'text-slate-500 dark:text-slate-300',
+        pointsClass: 'text-slate-900 dark:text-slate-50',
+        barClass: 'bg-slate-500 dark:bg-slate-400',
         cardHighlight: '',
       };
     }
     if (rank === 3) {
       return {
-        rowBg: 'bg-orange-50/40 hover:bg-orange-50/70',
+        rowBg:
+          'bg-orange-50/40 hover:bg-orange-50/70 dark:bg-orange-500/10 dark:hover:bg-orange-500/16',
         medalLabel: formatBi(LABELS.leaderboards.bronze, showHindi),
-        rankTextClass: 'text-orange-700 font-bold',
-        medalColorClass: 'text-orange-600',
-        pointsClass: 'text-slate-900',
-        barColor: '#EA580C',
+        rankTextClass: 'text-orange-700 dark:text-orange-300 font-bold',
+        medalColorClass: 'text-orange-600 dark:text-orange-400',
+        pointsClass: 'text-slate-900 dark:text-slate-50',
+        barClass: 'bg-orange-500 dark:bg-orange-400',
         cardHighlight: '',
       };
     }
     return {
-      rowBg: 'bg-white/25 hover:bg-white/60',
+      rowBg:
+        'bg-white/25 hover:bg-white/60 dark:bg-white/[0.015] dark:hover:bg-white/[0.06]',
       medalLabel: null as string | null,
-      rankTextClass: 'text-slate-500',
+      rankTextClass: 'text-slate-500 dark:text-slate-400',
       medalColorClass: '',
-      pointsClass: 'text-slate-800',
-      barColor: '#94A3B8',
+      pointsClass: 'text-slate-800 dark:text-slate-100',
+      barClass: 'bg-slate-400 dark:bg-slate-500',
       cardHighlight: '',
     };
   };
@@ -80,25 +86,25 @@ export function MemberLeaderboardView({
     <div className="space-y-6 text-left">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900">
+          <h2 className="font-[var(--font-display)] text-3xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
             {formatBi(LABELS.leaderboards.memberHeading, showHindi)}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {LABELS.leaderboards.memberSubtitle.en}
             {showHindi && (
-              <span className="mt-0.5 block text-slate-600">
+              <span className="mt-0.5 block text-slate-600 dark:text-slate-400">
                 {LABELS.leaderboards.memberSubtitle.hi}
               </span>
             )}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-          <p className="font-mono text-sm text-slate-600 tabular-nums">
+          <p className="font-mono text-sm text-slate-600 tabular-nums dark:text-slate-400">
             {rows.length} {rows.length === 1 ? 'member' : 'members'}
             <span className="mx-2" aria-hidden="true">
               ·
             </span>
-            <span className="font-semibold text-blue-700">
+            <span className="font-semibold text-blue-700 dark:text-sky-300">
               {totalAwardedPoints} {LABELS.actions.pts.en} total
             </span>
           </p>
@@ -106,9 +112,12 @@ export function MemberLeaderboardView({
             type="button"
             disabled={rows.length === 0}
             onClick={() => exportMemberLeaderboardPdf(rows)}
-            className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="glass-button-secondary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 transition-all duration-150 hover:border-blue-300 hover:text-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-100 dark:hover:border-sky-400/50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400 whitespace-nowrap shrink-0"
           >
-            <FileDown className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+            <FileDown
+              className="h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400"
+              aria-hidden="true"
+            />
             <span>{formatBi(LABELS.actions.exportPdf, showHindi)}</span>
           </button>
         </div>
@@ -124,7 +133,7 @@ export function MemberLeaderboardView({
             return (
               <div
                 key={row.memberId}
-                className={`glass-panel flex flex-col justify-between rounded-2xl p-5 ${style.cardHighlight}`}
+                className={`glass-panel glass-card-interactive flex flex-col justify-between rounded-2xl p-5 ${style.cardHighlight}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -146,10 +155,10 @@ export function MemberLeaderboardView({
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-3 text-lg font-semibold text-slate-900">
+                    <h3 className="mt-3 text-lg font-semibold text-slate-900 dark:text-slate-50">
                       {row.name}
                     </h3>
-                    <p className="mt-0.5 text-sm text-slate-600">
+                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
                       {row.teamName}
                       <span className="mx-1.5" aria-hidden="true">
                         ·
@@ -166,7 +175,7 @@ export function MemberLeaderboardView({
                     >
                       {row.totalPoints}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-slate-500">
+                    <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
                       {LABELS.actions.pts.en}
                     </p>
                   </div>
@@ -180,7 +189,7 @@ export function MemberLeaderboardView({
       {/* Full Standings Table */}
       {rows.length === 0 ? (
         <div className="glass-panel rounded-2xl p-6 text-left">
-          <p className="text-base text-slate-600">
+          <p className="text-base text-slate-600 dark:text-slate-400">
             {isAdmin
               ? 'No members yet. Add teams and members to see the leaderboard.'
               : 'No members ranked yet. Check back once your mentor adds teams and scores.'}
@@ -189,7 +198,7 @@ export function MemberLeaderboardView({
             <button
               type="button"
               onClick={() => onNavigateTab('teams')}
-              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 whitespace-nowrap"
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
             >
               Go to {LABELS.tabs.teams.en}
             </button>
@@ -198,7 +207,7 @@ export function MemberLeaderboardView({
       ) : (
         <div className="glass-panel overflow-hidden rounded-2xl">
           {/* Mobile Standings List (no horizontal scroll) */}
-          <ul className="divide-y divide-slate-200/70 sm:hidden">
+          <ul className="divide-y divide-slate-200/70 dark:divide-white/10 sm:hidden">
             {rows.map((row) => {
               const style = getRankStyle(row.rank, row.totalPoints);
               const pct =
@@ -220,7 +229,7 @@ export function MemberLeaderboardView({
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="truncate text-base font-semibold text-slate-900">
+                          <p className="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
                             {row.name}
                           </p>
                           {style.medalLabel && (
@@ -230,7 +239,7 @@ export function MemberLeaderboardView({
                             />
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-600">
+                        <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400">
                           {row.teamName}
                           <span className="mx-1.5" aria-hidden="true">
                             ·
@@ -251,15 +260,12 @@ export function MemberLeaderboardView({
                     </div>
                   </div>
                   <div
-                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75"
+                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor: style.barColor,
-                      }}
+                      className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.barClass}`}
+                      style={{ width: `${pct}%` }}
                     />
                   </div>
                 </li>
@@ -271,7 +277,7 @@ export function MemberLeaderboardView({
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600">
+                <tr className="border-b border-slate-200/75 bg-white/45 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
                   <th className="px-5 py-3.5 whitespace-nowrap">
                     {formatBi(LABELS.leaderboards.rank, showHindi)}
                   </th>
@@ -286,7 +292,7 @@ export function MemberLeaderboardView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70">
+              <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
                 {rows.map((row) => {
                   const style = getRankStyle(row.rank, row.totalPoints);
                   const pct =
@@ -320,23 +326,20 @@ export function MemberLeaderboardView({
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <div className="text-base font-semibold text-slate-900">
+                        <div className="text-base font-semibold text-slate-900 dark:text-slate-50">
                           {row.name}
                         </div>
                         <div
-                          className="mt-1.5 h-1.5 w-32 max-w-full overflow-hidden rounded-full bg-slate-200/75"
+                          className="mt-1.5 h-1.5 w-32 max-w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
                           aria-hidden="true"
                         >
                           <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${pct}%`,
-                              backgroundColor: style.barColor,
-                            }}
+                            className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.barClass}`}
+                            style={{ width: `${pct}%` }}
                           />
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-sm text-slate-600">
+                      <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-400">
                         {row.teamName}
                       </td>
                       <td

@@ -445,6 +445,23 @@ export async function addTeamInDb(
   }
 }
 
+export async function editTeamNameInDb(
+  teamId: string,
+  name: string
+): Promise<void> {
+  const safeName = sanitizeText(name, 80);
+  if (!safeName) return;
+  const path = `teams/${teamId}`;
+  try {
+    await updateDoc(doc(db, 'teams', teamId), {
+      name: safeName,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function updateTeamMentorInDb(
   teamId: string,
   mentorName: string,
