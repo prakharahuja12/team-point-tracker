@@ -958,27 +958,11 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 text-left sm:px-6 sm:pt-8 lg:pb-8">
         {/* Workspace Utility Row */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          {(isAdmin || statusNotice) && (
+          {statusNotice && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-              {isAdmin && (
-                <>
-                  <span className="font-semibold text-blue-700 dark:text-sky-300">
-                    {formatBi(LABELS.panel.adminLoggedIn, showHindi)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {authUser?.email || 'Edit teams, tasks, and mark completions'}
-                  </span>
-                </>
-              )}
-              {statusNotice && (
-                <>
-                  {isAdmin && <span aria-hidden="true">·</span>}
-                  <span className="animate-panel-reveal font-semibold text-emerald-700 dark:text-emerald-400">
-                    {statusNotice}
-                  </span>
-                </>
-              )}
+              <span className="animate-panel-reveal font-semibold text-emerald-700 dark:text-emerald-400">
+                {statusNotice}
+              </span>
             </div>
           )}
 
