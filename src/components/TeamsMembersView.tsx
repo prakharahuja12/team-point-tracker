@@ -428,7 +428,7 @@ export function TeamsMembersView({
                 onChange={(e) => setRosterSearch(e.target.value)}
                 placeholder="Search teams, mentors, members..."
                 aria-label="Search roster"
-                className="glass-input min-h-[44px] w-full rounded-xl pl-9 pr-9 text-base backdrop-blur-md sm:min-h-[42px] sm:text-sm"
+                className="glass-input min-h-[44px] w-full rounded-xl pl-9 pr-9 text-base sm:min-h-[42px] sm:text-sm"
               />
               {rosterSearch && (
                 <button
@@ -513,7 +513,7 @@ export function TeamsMembersView({
                   className="glass-panel overflow-hidden rounded-2xl"
                 >
                   {/* Team Header Bar */}
-                  <div className="border-b border-white/60 bg-white/25 px-4 py-3.5 dark:border-white/12 dark:bg-white/[0.04] sm:px-5 sm:py-4">
+                  <div className="border-b border-slate-200/85 bg-slate-50/55 px-4 py-3.5 dark:border-white/12 dark:bg-white/[0.04] sm:px-5 sm:py-4">
                     {isEditingThisTeam ? (
                       <div className="space-y-3">
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -629,7 +629,7 @@ export function TeamsMembersView({
                   <div
                     role="tablist"
                     aria-label={`${team.name} sections`}
-                    className="flex border-b border-white/60 bg-white/15 px-4 dark:border-white/12 dark:bg-white/[0.02] sm:px-5"
+                    className="flex border-b border-slate-200/85 bg-slate-50/35 px-4 dark:border-white/12 dark:bg-white/[0.02] sm:px-5"
                   >
                     <button
                       type="button"
@@ -798,7 +798,7 @@ export function TeamsMembersView({
                         {formatBi(LABELS.membersSection.noMembers, showHindi)}
                       </div>
                     ) : (
-                      <ul className="divide-y divide-white/55 dark:divide-white/10">
+                      <ul className="divide-y divide-slate-200/85 dark:divide-white/10">
                         {teamMembers.map((member) => {
                           const points = getMemberPoints(
                             member.id,

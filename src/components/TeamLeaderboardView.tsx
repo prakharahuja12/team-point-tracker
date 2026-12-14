@@ -157,7 +157,7 @@ export function TeamLeaderboardView({
       ) : (
         <div className="glass-panel overflow-hidden rounded-2xl">
           {/* Mobile Standings List (no horizontal scroll) */}
-          <ul className="divide-y divide-white/55 dark:divide-white/10 sm:hidden">
+          <ul className="divide-y divide-slate-200/85 dark:divide-white/10 sm:hidden">
             {rows.map((row) => {
               const isLeading = row.rank === 1 && row.totalPoints > 0;
               const pct =
@@ -255,7 +255,7 @@ export function TeamLeaderboardView({
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/60 bg-white/25 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-400">
+                <tr className="border-b border-slate-200/85 bg-slate-50/55 text-xs font-semibold tracking-wider text-slate-600 dark:border-white/12 dark:bg-white/[0.04] dark:text-slate-400">
                   <th className="px-5 py-3.5 whitespace-nowrap">
                     {formatBi(LABELS.leaderboards.rank, showHindi)}
                   </th>
@@ -270,7 +270,7 @@ export function TeamLeaderboardView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/55 dark:divide-white/10">
+              <tbody className="divide-y divide-slate-200/85 dark:divide-white/10">
                 {rows.map((row) => {
                   const isLeading = row.rank === 1 && row.totalPoints > 0;
                   const pct =

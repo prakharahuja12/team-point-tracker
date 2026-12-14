@@ -205,6 +205,8 @@ export default function App() {
 
   const backdropLayerRef = useRef<HTMLDivElement | null>(null);
   const backdropGlowRef = useRef<HTMLDivElement | null>(null);
+  const isThemeTransitioningRef = useRef(false);
+  const themeTransitionIdRef = useRef(0);
   const themeFallbackTimerRef = useRef<number | null>(null);
   const hoverNavTimerRef = useRef<number | null>(null);
   const persistedDataRef = useRef<TrackerData>(getEmptyData());
@@ -273,6 +275,11 @@ export default function App() {
     let pointerCurrentY = 30;
 
     const animate = () => {
+      if (isThemeTransitioningRef.current) {
+        rafId = null;
+        return;
+      }
+
       currentX += (targetX - currentX) * 0.08;
       currentY += (targetY - currentY) * 0.08;
       pointerCurrentX += (pointerTargetX - pointerCurrentX) * 0.09;
@@ -298,6 +305,7 @@ export default function App() {
     };
 
     const schedule = () => {
+      if (isThemeTransitioningRef.current) return;
       if (rafId === null) {
         rafId = window.requestAnimationFrame(animate);
       }
@@ -341,7 +349,7 @@ export default function App() {
     if (themeColorMeta) {
       themeColorMeta.setAttribute(
         'content',
-        theme === 'dark' ? '#080C14' : '#DDE3EC'
+        theme === 'dark' ? '#070B12' : '#D9E0EA'
       );
     }
 
@@ -380,15 +388,20 @@ export default function App() {
         Math.max(y, window.innerHeight - y)
       );
 
+      const transitionId = ++themeTransitionIdRef.current;
+      isThemeTransitioningRef.current = true;
+      root.classList.add('theme-instant-flip');
+
       const transition = doc.startViewTransition(() => {
+        root.classList.toggle('dark', nextTheme === 'dark');
         flushSync(() => {
           setTheme(nextTheme);
         });
-        root.classList.toggle('dark', nextTheme === 'dark');
       });
 
       transition.ready
         .then(() => {
+          if (transitionId !== themeTransitionIdRef.current) return;
           root.animate(
             {
               clipPath: [
@@ -397,7 +410,7 @@ export default function App() {
               ],
             },
             {
-              duration: 520,
+              duration: 400,
               easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
@@ -406,10 +419,21 @@ export default function App() {
         .catch(() => {
           // Ignore aborted view transitions on rapid clicks
         });
+
+      transition.finished
+        .catch(() => {
+          // Ignore aborted view transitions on rapid clicks
+        })
+        .finally(() => {
+          if (transitionId === themeTransitionIdRef.current) {
+            root.classList.remove('theme-instant-flip');
+            isThemeTransitioningRef.current = false;
+          }
+        });
       return;
     }
 
-    // Smooth fallback transition for browsers without View Transitions API
+    // Lightweight fallback transition for browsers without View Transitions API
     root.classList.add('theme-transitioning');
     setTheme(nextTheme);
     if (themeFallbackTimerRef.current !== null) {
@@ -418,7 +442,7 @@ export default function App() {
     themeFallbackTimerRef.current = window.setTimeout(() => {
       root.classList.remove('theme-transitioning');
       themeFallbackTimerRef.current = null;
-    }, 460);
+    }, 300);
   };
 
   useEffect(() => {
@@ -838,34 +862,31 @@ export default function App() {
 
   return (
     <div className="relative flex min-h-screen flex-col text-slate-900 dark:text-slate-100">
-      {/* Pure Monochrome Neutral Backdrop for Crisp Glassmorphism (zero color gradients) */}
+      {/* Pure Monochrome Neutral Backdrop for Crisp 60fps Glassmorphism (zero color gradients, zero filter: blur) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#DDE3EC] dark:bg-[#080C14]"
+        className="pointer-events-none fixed inset-0 -z-10 isolate overflow-hidden bg-[#D9E0EA] dark:bg-[#070B12]"
       >
-        {/* Subtle cursor-parallax monochrome architectural grid & sculpted neutral light */}
+        {/* GPU-composited cursor-parallax monochrome architectural grid & radial studio light */}
         <div
           ref={backdropLayerRef}
           className="absolute -inset-8 will-change-transform"
         >
           <div className="studio-grid-light absolute inset-0 opacity-100 dark:opacity-0" />
           <div className="studio-grid-dark absolute inset-0 opacity-0 dark:opacity-100" />
-
-          {/* Clean neutral studio light reflections (strictly white/slate monochrome) */}
-          <div className="absolute -top-32 left-[12%] h-[34rem] w-[34rem] rounded-full bg-white/75 blur-[110px] dark:bg-white/[0.06]" />
-          <div className="absolute top-[38%] -right-24 h-[30rem] w-[30rem] rounded-full bg-slate-400/25 blur-[110px] dark:bg-slate-400/[0.05]" />
-          <div className="absolute -bottom-32 left-[28%] h-[28rem] w-[38rem] rounded-full bg-white/60 blur-[120px] dark:bg-white/[0.04]" />
+          <div className="studio-lights-light absolute inset-0 opacity-100 dark:opacity-0" />
+          <div className="studio-lights-dark absolute inset-0 opacity-0 dark:opacity-100" />
         </div>
 
-        {/* Soft monochrome cursor highlight that gently refracts behind frosted glass cards */}
+        {/* Zero-filter radial cursor highlight that gently refracts behind frosted glass cards */}
         <div
           ref={backdropGlowRef}
-          className="absolute left-1/2 top-[30%] -ml-72 -mt-72 h-[36rem] w-[36rem] rounded-full bg-white/55 blur-[100px] will-change-transform dark:bg-white/[0.055]"
+          className="studio-cursor-light absolute left-1/2 top-[30%] -ml-80 -mt-80 h-[40rem] w-[40rem] rounded-full will-change-transform"
         />
       </div>
 
       {/* Top Bar: Sticky frosted mobile header & 3-zone desktop header */}
-      <header className="glass-bar sticky top-0 z-30 border-b border-white/80 dark:border-white/15">
+      <header className="glass-bar sticky top-0 z-30 border-b border-slate-900/10 dark:border-white/15">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-8 sm:px-6 sm:py-3.5">
           {/* Zone 1: Brand Logo & Title */}
           <button
@@ -1116,7 +1137,7 @@ export default function App() {
 
       {/* Admin Footer Actions */}
       {isAdmin && (
-        <footer className="glass-bar border-t border-white/75 pb-20 dark:border-white/10 lg:pb-0">
+        <footer className="glass-bar border-t border-slate-900/10 pb-20 dark:border-white/15 lg:pb-0">
           <div className="mx-auto flex max-w-6xl justify-end px-4 py-5 sm:px-6">
             <button
               type="button"
@@ -1133,7 +1154,7 @@ export default function App() {
       {/* Mobile / Tablet Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="glass-bar fixed inset-x-0 bottom-0 z-40 border-t border-white/80 pb-[env(safe-area-inset-bottom)] dark:border-white/10 lg:hidden"
+        className="glass-bar fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/10 pb-[env(safe-area-inset-bottom)] dark:border-white/15 lg:hidden"
       >
         <div
           className={`relative mx-auto grid max-w-2xl ${

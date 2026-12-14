@@ -75,7 +75,7 @@ export function LeagueSummaryStrip({
   return (
     <section
       aria-label="League overview"
-      className="glass-panel mb-6 grid grid-cols-2 divide-x divide-y divide-white/60 overflow-hidden rounded-2xl dark:divide-white/12 sm:mb-8 lg:grid-cols-4 lg:divide-y-0"
+      className="glass-panel mb-6 grid grid-cols-2 divide-x divide-y divide-slate-200/85 overflow-hidden rounded-2xl dark:divide-white/12 sm:mb-8 lg:grid-cols-4 lg:divide-y-0"
     >
       {/* 1. Leading Team */}
       <button
