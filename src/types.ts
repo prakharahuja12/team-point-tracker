@@ -53,6 +53,9 @@ export interface TrackerData {
   completions: CompletionsMap;
   completionCounts?: CompletionCountsMap;
   awardedPoints?: AwardedPointsMap;
+  mentorCompletions?: CompletionsMap;
+  mentorCompletionCounts?: CompletionCountsMap;
+  mentorAwardedPoints?: AwardedPointsMap;
 }
 
 export interface MemberLeaderboardRow {
@@ -72,6 +75,8 @@ export interface TeamLeaderboardRow {
   mentorName?: string;
   memberCount: number;
   memberPoints: number;
+  mentorTaskPoints: number;
+  mentorBonusPoints: number;
   mentorPoints: number;
   totalPoints: number;
 }

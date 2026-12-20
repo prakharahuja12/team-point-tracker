@@ -135,6 +135,26 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidMentorCompletion(data, completionId) {
+      return data.keys().hasAll(['id', 'teamId', 'taskId', 'count', 'awardedPoints', 'publicVisible', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'teamId', 'taskId', 'count', 'awardedPoints', 'publicVisible', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == completionId &&
+        isValidId(data.teamId) &&
+        isValidId(data.taskId) &&
+        completionId == (data.teamId + '__' + data.taskId) &&
+        data.count is int &&
+        data.count >= 1 &&
+        data.count <= 10000 &&
+        data.awardedPoints is int &&
+        data.awardedPoints >= 0 &&
+        data.awardedPoints <= 1000000 &&
+        data.publicVisible is bool &&
+        data.publicVisible == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidAdmin(data, adminUid) {
       return data.keys().hasAll(['uid', 'role', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'role', 'createdAt', 'updatedAt']) &&
@@ -253,6 +273,39 @@ service cloud.firestore {
         isValidCompletion(incoming(), completionId) &&
         incoming().id == existing().id &&
         incoming().memberId == existing().memberId &&
+        incoming().taskId == existing().taskId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['awardedPoints', 'count', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(completionId) &&
+        isAdmin();
+    }
+
+    match /mentorCompletions/{completionId} {
+      allow get: if isValidId(completionId) && (
+        isAdmin() ||
+        (resource != null && existing().publicVisible == true)
+      );
+      allow list: if resource.data.publicVisible == true;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(completionId) &&
+        isValidMentorCompletion(incoming(), completionId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        teamExists(incoming().teamId) &&
+        taskExists(incoming().taskId);
+
+      allow update: if isVerifiedUser() &&
+        isValidId(completionId) &&
+        isValidMentorCompletion(incoming(), completionId) &&
+        incoming().id == existing().id &&
+        incoming().teamId == existing().teamId &&
         incoming().taskId == existing().taskId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&

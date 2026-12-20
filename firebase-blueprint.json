@@ -190,6 +190,57 @@
       },
       "required": ["id", "memberId", "taskId", "awardedPoints", "publicVisible", "createdAt", "updatedAt"]
     },
+    "MentorCompletion": {
+      "title": "MentorCompletion",
+      "description": "A completion counter record linking one team mentor to one task with repeat count and cumulative awarded points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic ID formatted as <teamId>__<taskId>."
+        },
+        "teamId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the team whose mentor completed the task."
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the completed task."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of times this mentor completed the task (1 to 10000)."
+        },
+        "awardedPoints": {
+          "type": "integer",
+          "description": "Cumulative awarded points for variable tasks (0 for fixed tasks)."
+        },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "True for public scoreboard visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the mentor completion was recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the mentor completion was last updated."
+        }
+      },
+      "required": ["id", "teamId", "taskId", "count", "awardedPoints", "publicVisible", "createdAt", "updatedAt"]
+    },
     "Admin": {
       "title": "Admin",
       "description": "Trusted admin role assignment document keyed by Firebase Auth UID.",
@@ -237,6 +288,10 @@
     "/completions/{completionId}": {
       "schema": { "$ref": "#/entities/Completion" },
       "description": "Publicly readable, admin-writable collection of once-per-member task completions."
+    },
+    "/mentorCompletions/{completionId}": {
+      "schema": { "$ref": "#/entities/MentorCompletion" },
+      "description": "Publicly readable, admin-writable collection of task completion counters for team mentors."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/Admin" },

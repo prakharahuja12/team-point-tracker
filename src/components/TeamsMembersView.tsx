@@ -13,7 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { getCompletionCount, getMemberPoints, getMentorPoints } from '../storage';
+import {
+  getCompletionCount,
+  getMemberPoints,
+  getMentorPoints,
+  getMentorTaskPoints,
+  getMentorTotalCount,
+} from '../storage';
 import { Member, Team, TrackerData } from '../types';
 import { ConfirmModal } from './ConfirmModal';
 import { TeamCrest } from './TeamCrest';
@@ -561,7 +567,21 @@ export function TeamsMembersView({
                   ),
                 0
               );
-              const mentorPoints = getMentorPoints(team);
+              const mentorTaskPoints = getMentorTaskPoints(
+                team.id,
+                data.tasks,
+                data.mentorCompletions,
+                data.mentorAwardedPoints,
+                data.mentorCompletionCounts
+              );
+              const mentorBonusPoints = getMentorPoints(team);
+              const mentorPoints = mentorTaskPoints + mentorBonusPoints;
+              const mentorTasksCounted = getMentorTotalCount(
+                team.id,
+                data.tasks,
+                data.mentorCompletions,
+                data.mentorCompletionCounts
+              );
               const teamPoints = memberPoints + mentorPoints;
 
               const activeTeamPanel = teamActiveTab[team.id] ?? 'members';
@@ -869,6 +889,10 @@ export function TeamsMembersView({
                                 <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-blue-700 dark:text-sky-300">
                                   {mentorPoints} {LABELS.actions.pts.en}
                                 </p>
+                                <p className="mt-0.5 text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                                  <span className="font-mono">{mentorTaskPoints}</span> task pts ({mentorTasksCounted} counted) ·{' '}
+                                  <span className="font-mono">{mentorBonusPoints}</span> bonus pts
+                                </p>
                                 {mentorPointsError[team.id] && (
                                   <p
                                     className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
@@ -920,13 +944,13 @@ export function TeamsMembersView({
                                     <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span>{LABELS.teamsSection.addMentorPoints.en}</span>
                                   </button>
-                                  {mentorPoints > 0 && (
+                                  {mentorBonusPoints > 0 && (
                                     <>
                                       <button
                                         type="button"
                                         onClick={() => handleAdjustMentorPoints(team, 'sub')}
-                                        title="Subtract entered points"
-                                        aria-label={`Subtract mentor points for ${team.name}`}
+                                        title="Subtract entered bonus points"
+                                        aria-label={`Subtract bonus mentor points for ${team.name}`}
                                         className="glass-button-secondary inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
                                       >
                                         <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -938,8 +962,8 @@ export function TeamsMembersView({
                                           onUpdateTeamMentorPoints(team.id, 0);
                                           clearMentorPointsDraft(team.id);
                                         }}
-                                        title={LABELS.teamsSection.resetMentorPoints.en}
-                                        aria-label={`Reset mentor points for ${team.name}`}
+                                        title="Reset bonus mentor points to 0"
+                                        aria-label={`Reset bonus mentor points for ${team.name}`}
                                         className="glass-button-secondary inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl px-2.5 py-2 text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-300 dark:hover:border-red-500/45 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:focus-visible:outline-sky-400"
                                       >
                                         <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />

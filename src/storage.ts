@@ -77,6 +77,9 @@ export function getEmptyData(): TrackerData {
     completions: {},
     completionCounts: {},
     awardedPoints: {},
+    mentorCompletions: {},
+    mentorCompletionCounts: {},
+    mentorAwardedPoints: {},
   };
 }
 
@@ -136,7 +139,17 @@ export function getSampleData(): TrackerData {
     'mem_3:task_5': 15,
   };
 
-  return { teams, members, tasks, completions, completionCounts: {}, awardedPoints };
+  return {
+    teams,
+    members,
+    tasks,
+    completions,
+    completionCounts: {},
+    awardedPoints,
+    mentorCompletions: {},
+    mentorCompletionCounts: {},
+    mentorAwardedPoints: {},
+  };
 }
 
 function sanitizeData(raw: unknown): TrackerData {
@@ -239,7 +252,52 @@ function sanitizeData(raw: unknown): TrackerData {
     }
   }
 
-  return { teams, members, tasks, completions, completionCounts, awardedPoints };
+  const mentorCompletions: CompletionsMap = {};
+  if (obj.mentorCompletions && typeof obj.mentorCompletions === 'object') {
+    for (const [tId, list] of Object.entries(obj.mentorCompletions as Record<string, unknown>)) {
+      if (!teamIds.has(tId) || !Array.isArray(list)) continue;
+      const validUnique = Array.from(
+        new Set(list.filter((id): id is string => typeof id === 'string' && taskIds.has(id)))
+      );
+      if (validUnique.length > 0) {
+        mentorCompletions[tId] = validUnique;
+      }
+    }
+  }
+
+  const mentorAwardedPoints: AwardedPointsMap = {};
+  if (obj.mentorAwardedPoints && typeof obj.mentorAwardedPoints === 'object') {
+    for (const [key, value] of Object.entries(obj.mentorAwardedPoints as Record<string, unknown>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+      const [teamId, taskId] = key.split(':');
+      if (teamId && taskId && mentorCompletions[teamId]?.includes(taskId)) {
+        mentorAwardedPoints[key] = value;
+      }
+    }
+  }
+
+  const mentorCompletionCounts: CompletionCountsMap = {};
+  if (obj.mentorCompletionCounts && typeof obj.mentorCompletionCounts === 'object') {
+    for (const [key, value] of Object.entries(obj.mentorCompletionCounts as Record<string, unknown>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) continue;
+      const [teamId, taskId] = key.split(':');
+      if (teamId && taskId && mentorCompletions[teamId]?.includes(taskId)) {
+        mentorCompletionCounts[key] = Math.trunc(value);
+      }
+    }
+  }
+
+  return {
+    teams,
+    members,
+    tasks,
+    completions,
+    completionCounts,
+    awardedPoints,
+    mentorCompletions,
+    mentorCompletionCounts,
+    mentorAwardedPoints,
+  };
 }
 
 export function loadTrackerData(): TrackerData {
@@ -317,6 +375,55 @@ export function getMentorPoints(team: Pick<Team, 'mentorPoints'>): number {
     return Math.min(1000000, Math.trunc(raw));
   }
   return 0;
+}
+
+export function getMentorTaskPoints(
+  teamId: string,
+  tasks: Task[],
+  mentorCompletions?: CompletionsMap,
+  mentorAwardedPoints?: AwardedPointsMap,
+  mentorCompletionCounts?: CompletionCountsMap
+): number {
+  const completedIds = mentorCompletions?.[teamId];
+  if (!completedIds || completedIds.length === 0) return 0;
+  const taskMap = new Map(tasks.map((t) => [t.id, t]));
+  return completedIds.reduce((sum, taskId) => {
+    const task = taskMap.get(taskId);
+    if (!task) return sum;
+    return (
+      sum +
+      getCompletionPoints(
+        teamId,
+        task,
+        mentorAwardedPoints,
+        mentorCompletionCounts
+      )
+    );
+  }, 0);
+}
+
+export function getMentorTotalCount(
+  teamId: string,
+  tasks: Task[],
+  mentorCompletions?: CompletionsMap,
+  mentorCompletionCounts?: CompletionCountsMap
+): number {
+  const completedIds = mentorCompletions?.[teamId];
+  if (!completedIds || completedIds.length === 0) return 0;
+  const taskIds = new Set(tasks.map((t) => t.id));
+  return completedIds
+    .filter((id) => taskIds.has(id))
+    .reduce(
+      (sum, taskId) =>
+        sum +
+        getCompletionCount(
+          teamId,
+          taskId,
+          mentorCompletions ?? {},
+          mentorCompletionCounts
+        ),
+      0
+    );
 }
 
 export function getMemberPoints(
@@ -419,7 +526,15 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
       }, 0);
       return teamSum + memberPts;
     }, 0);
-    const mentorPoints = getMentorPoints(team);
+    const mentorTaskPoints = getMentorTaskPoints(
+      team.id,
+      data.tasks,
+      data.mentorCompletions,
+      data.mentorAwardedPoints,
+      data.mentorCompletionCounts
+    );
+    const mentorBonusPoints = getMentorPoints(team);
+    const mentorPoints = mentorTaskPoints + mentorBonusPoints;
     const totalPoints = memberPoints + mentorPoints;
 
     return {
@@ -429,6 +544,8 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
       mentorName: team.mentorName,
       memberCount: teamMembers.length,
       memberPoints,
+      mentorTaskPoints,
+      mentorBonusPoints,
       mentorPoints,
       totalPoints,
     };

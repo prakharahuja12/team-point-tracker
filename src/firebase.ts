@@ -258,12 +258,20 @@ export function subscribeToTrackerData(
     count: number;
     awardedPoints: number;
   }[] = [];
+  let rawMentorCompletions: {
+    id: string;
+    teamId: string;
+    taskId: string;
+    count: number;
+    awardedPoints: number;
+  }[] = [];
 
   let loadedFlags = {
     teams: false,
     members: false,
     tasks: false,
     completions: false,
+    mentorCompletions: false,
   };
 
   const emitIfReady = () => {
@@ -271,7 +279,8 @@ export function subscribeToTrackerData(
       !loadedFlags.teams ||
       !loadedFlags.members ||
       !loadedFlags.tasks ||
-      !loadedFlags.completions
+      !loadedFlags.completions ||
+      !loadedFlags.mentorCompletions
     ) {
       return;
     }
@@ -300,6 +309,25 @@ export function subscribeToTrackerData(
       }
     }
 
+    const mentorCompletions: CompletionsMap = {};
+    const mentorCompletionCounts: CompletionCountsMap = {};
+    const mentorAwardedPoints: AwardedPointsMap = {};
+
+    for (const comp of rawMentorCompletions) {
+      if (!teamIds.has(comp.teamId) || !taskIds.has(comp.taskId)) continue;
+      if (!mentorCompletions[comp.teamId]) {
+        mentorCompletions[comp.teamId] = [];
+      }
+      if (!mentorCompletions[comp.teamId].includes(comp.taskId)) {
+        mentorCompletions[comp.teamId].push(comp.taskId);
+      }
+      const key = `${comp.teamId}:${comp.taskId}`;
+      mentorCompletionCounts[key] = comp.count;
+      if (comp.awardedPoints > 0) {
+        mentorAwardedPoints[key] = comp.awardedPoints;
+      }
+    }
+
     onData({
       teams,
       members: validMembers,
@@ -307,6 +335,9 @@ export function subscribeToTrackerData(
       completions,
       completionCounts,
       awardedPoints,
+      mentorCompletions,
+      mentorCompletionCounts,
+      mentorAwardedPoints,
     });
   };
 
@@ -329,6 +360,11 @@ export function subscribeToTrackerData(
     collection(db, 'completions'),
     where('publicVisible', '==', true),
     limit(2000)
+  );
+  const mentorCompletionsQuery = query(
+    collection(db, 'mentorCompletions'),
+    where('publicVisible', '==', true),
+    limit(500)
   );
 
   const handleListenerError = (error: unknown, path: string) => {
@@ -430,11 +466,36 @@ export function subscribeToTrackerData(
     (error) => handleListenerError(error, 'completions')
   );
 
+  const unsubMentorCompletions = onSnapshot(
+    mentorCompletionsQuery,
+    (snapshot) => {
+      rawMentorCompletions = snapshot.docs.map((d) => {
+        const v = d.data();
+        const rawCount =
+          typeof v.count === 'number' && Number.isFinite(v.count) && v.count >= 1
+            ? Math.trunc(v.count)
+            : 1;
+        return {
+          id: typeof v.id === 'string' ? v.id : d.id,
+          teamId: typeof v.teamId === 'string' ? v.teamId : '',
+          taskId: typeof v.taskId === 'string' ? v.taskId : '',
+          count: rawCount,
+          awardedPoints:
+            typeof v.awardedPoints === 'number' ? v.awardedPoints : 0,
+        };
+      });
+      loadedFlags.mentorCompletions = true;
+      emitIfReady();
+    },
+    (error) => handleListenerError(error, 'mentorCompletions')
+  );
+
   return () => {
     unsubTeams();
     unsubMembers();
     unsubTasks();
     unsubCompletions();
+    unsubMentorCompletions();
   };
 }
 
@@ -550,6 +611,10 @@ export async function deleteTeamInDb(
         refs.push(doc(db, 'completions', dbCompletionId(member.id, taskId)));
       }
       refs.push(doc(db, 'members', member.id));
+    }
+    const mentorTaskIds = data.mentorCompletions?.[teamId] ?? [];
+    for (const taskId of mentorTaskIds) {
+      refs.push(doc(db, 'mentorCompletions', dbCompletionId(teamId, taskId)));
     }
     refs.push(doc(db, 'teams', teamId));
     await commitChunkedDeletes(refs);
@@ -674,6 +739,11 @@ export async function deleteTaskInDb(
         refs.push(doc(db, 'completions', dbCompletionId(memberId, taskId)));
       }
     }
+    for (const [teamId, taskIds] of Object.entries(data.mentorCompletions ?? {})) {
+      if (taskIds.includes(taskId)) {
+        refs.push(doc(db, 'mentorCompletions', dbCompletionId(teamId, taskId)));
+      }
+    }
     refs.push(doc(db, 'tasks', taskId));
     await commitChunkedDeletes(refs);
   } catch (error) {
@@ -775,11 +845,94 @@ export async function undoCompletedInDb(
   await setTaskCompletionInDb(memberId, taskId, 0, 0);
 }
 
+export async function setMentorTaskCompletionInDb(
+  teamId: string,
+  taskId: string,
+  nextCount: number,
+  nextAwardedPoints = 0,
+  hasExistingDoc?: boolean
+): Promise<void> {
+  const id = dbCompletionId(teamId, taskId);
+  const path = `mentorCompletions/${id}`;
+  const ref = doc(db, 'mentorCompletions', id);
+
+  if (nextCount <= 0) {
+    try {
+      await deleteDoc(ref);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+    return;
+  }
+
+  const safeCount = Math.min(10000, Math.max(1, Math.trunc(nextCount)));
+  const safeAwarded =
+    typeof nextAwardedPoints === 'number' && nextAwardedPoints > 0
+      ? Math.min(1000000, Math.trunc(nextAwardedPoints))
+      : 0;
+
+  const createPayload = {
+    id,
+    teamId,
+    taskId,
+    count: safeCount,
+    awardedPoints: safeAwarded,
+    publicVisible: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  const updatePayload = {
+    count: safeCount,
+    awardedPoints: safeAwarded,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    if (hasExistingDoc === true) {
+      try {
+        await updateDoc(ref, updatePayload);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('not-found') || msg.includes('No document to update')) {
+          await setDoc(ref, createPayload);
+        } else {
+          throw err;
+        }
+      }
+    } else if (hasExistingDoc === false) {
+      try {
+        await setDoc(ref, createPayload);
+      } catch (err) {
+        try {
+          await updateDoc(ref, updatePayload);
+        } catch {
+          throw err;
+        }
+      }
+    } else {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, updatePayload);
+      } else {
+        await setDoc(ref, createPayload);
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export async function resetAllInDb(data: TrackerData): Promise<void> {
   const refs: ReturnType<typeof doc>[] = [];
   for (const [memberId, taskIds] of Object.entries(data.completions)) {
     for (const taskId of taskIds) {
       refs.push(doc(db, 'completions', dbCompletionId(memberId, taskId)));
+    }
+  }
+  for (const [teamId, taskIds] of Object.entries(data.mentorCompletions ?? {})) {
+    for (const taskId of taskIds) {
+      refs.push(doc(db, 'mentorCompletions', dbCompletionId(teamId, taskId)));
     }
   }
   for (const member of data.members) {

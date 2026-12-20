@@ -42,6 +42,7 @@ import {
   resendAdminVerificationEmail,
   resetAllInDb,
   sendAdminCodeResetEmail,
+  setMentorTaskCompletionInDb,
   setTaskCompletionInDb,
   setupAdminCodeFirstTime,
   signInAdminWithCode,
@@ -62,7 +63,8 @@ import {
 import { TabId, TaskPointsMode, TrackerData } from './types';
 
 interface PendingCountWrite {
-  memberId: string;
+  scope: 'member' | 'mentor';
+  entityId: string;
   taskId: string;
   nextCount: number;
   nextAwardedPoints: number;
@@ -72,23 +74,35 @@ interface PendingCountWrite {
 
 function applyCompletionUpdateToData(
   prev: TrackerData,
-  memberId: string,
+  scope: 'member' | 'mentor',
+  entityId: string,
   taskId: string,
   nextCount: number,
   nextAwardedPoints: number
 ): TrackerData {
-  const key = completionKey(memberId, taskId);
-  const existingTaskIds = prev.completions[memberId] ?? [];
-  const nextCompletions = { ...prev.completions };
-  const nextCounts = { ...prev.completionCounts };
-  const nextAwarded = { ...prev.awardedPoints };
+  const key = completionKey(entityId, taskId);
+  const srcCompletions =
+    scope === 'mentor' ? prev.mentorCompletions ?? {} : prev.completions;
+  const srcCounts =
+    scope === 'mentor'
+      ? prev.mentorCompletionCounts ?? {}
+      : prev.completionCounts ?? {};
+  const srcAwarded =
+    scope === 'mentor'
+      ? prev.mentorAwardedPoints ?? {}
+      : prev.awardedPoints ?? {};
+
+  const existingTaskIds = srcCompletions[entityId] ?? [];
+  const nextCompletions = { ...srcCompletions };
+  const nextCounts = { ...srcCounts };
+  const nextAwarded = { ...srcAwarded };
 
   if (nextCount <= 0) {
     const filtered = existingTaskIds.filter((id) => id !== taskId);
     if (filtered.length > 0) {
-      nextCompletions[memberId] = filtered;
+      nextCompletions[entityId] = filtered;
     } else {
-      delete nextCompletions[memberId];
+      delete nextCompletions[entityId];
     }
     delete nextCounts[key];
     delete nextAwarded[key];
@@ -99,7 +113,7 @@ function applyCompletionUpdateToData(
         ? Math.min(1000000, Math.trunc(nextAwardedPoints))
         : 0;
     if (!existingTaskIds.includes(taskId)) {
-      nextCompletions[memberId] = [...existingTaskIds, taskId];
+      nextCompletions[entityId] = [...existingTaskIds, taskId];
     }
     nextCounts[key] = safeCount;
     if (safeAwarded > 0) {
@@ -107,6 +121,15 @@ function applyCompletionUpdateToData(
     } else {
       delete nextAwarded[key];
     }
+  }
+
+  if (scope === 'mentor') {
+    return {
+      ...prev,
+      mentorCompletions: nextCompletions,
+      mentorCompletionCounts: nextCounts,
+      mentorAwardedPoints: nextAwarded,
+    };
   }
 
   return {
@@ -229,7 +252,8 @@ export default function App() {
       (acc, entry) =>
         applyCompletionUpdateToData(
           acc,
-          entry.memberId,
+          entry.scope,
+          entry.entityId,
           entry.taskId,
           entry.nextCount,
           entry.nextAwardedPoints
@@ -745,23 +769,37 @@ export default function App() {
   const handleDeleteTask = (taskId: string) =>
     runAdminMutation(() => deleteTaskInDb(taskId, data), 'Task deleted.');
 
-  const flushPendingTaskCount = async (key: string) => {
-    const entry = pendingWritesRef.current[key];
+  const flushPendingTaskCount = async (writeKey: string) => {
+    const entry = pendingWritesRef.current[writeKey];
     if (!entry) return;
     if (entry.timerId !== null) {
       window.clearTimeout(entry.timerId);
       entry.timerId = null;
     }
 
-    const { memberId, taskId, nextCount, nextAwardedPoints, seq } = entry;
+    const { scope, entityId, taskId, nextCount, nextAwardedPoints, seq } = entry;
+    const rawKey = completionKey(entityId, taskId);
     const persisted = persistedDataRef.current;
+    const srcCompletions =
+      scope === 'mentor'
+        ? persisted.mentorCompletions ?? {}
+        : persisted.completions;
+    const srcCounts =
+      scope === 'mentor'
+        ? persisted.mentorCompletionCounts
+        : persisted.completionCounts;
+    const srcAwarded =
+      scope === 'mentor'
+        ? persisted.mentorAwardedPoints
+        : persisted.awardedPoints;
+
     const persistedCount = getCompletionCount(
-      memberId,
+      entityId,
       taskId,
-      persisted.completions,
-      persisted.completionCounts
+      srcCompletions,
+      srcCounts
     );
-    const persistedAwarded = persisted.awardedPoints?.[key] ?? 0;
+    const persistedAwarded = srcAwarded?.[rawKey] ?? 0;
     const safeCount =
       nextCount <= 0 ? 0 : Math.min(10000, Math.max(1, Math.trunc(nextCount)));
     const safeAwarded =
@@ -772,47 +810,55 @@ export default function App() {
           : 0;
 
     if (persistedCount === safeCount && persistedAwarded === safeAwarded) {
-      if (pendingWritesRef.current[key]?.seq === seq) {
-        delete pendingWritesRef.current[key];
+      if (pendingWritesRef.current[writeKey]?.seq === seq) {
+        delete pendingWritesRef.current[writeKey];
       }
       return;
     }
 
-    const hasExistingDoc = (persisted.completions[memberId] ?? []).includes(
-      taskId
-    );
+    const hasExistingDoc = (srcCompletions[entityId] ?? []).includes(taskId);
     setActionError('');
     try {
-      await setTaskCompletionInDb(
-        memberId,
-        taskId,
-        safeCount,
-        safeAwarded,
-        hasExistingDoc
-      );
-      if (pendingWritesRef.current[key]?.seq === seq) {
-        delete pendingWritesRef.current[key];
+      if (scope === 'mentor') {
+        await setMentorTaskCompletionInDb(
+          entityId,
+          taskId,
+          safeCount,
+          safeAwarded,
+          hasExistingDoc
+        );
+      } else {
+        await setTaskCompletionInDb(
+          entityId,
+          taskId,
+          safeCount,
+          safeAwarded,
+          hasExistingDoc
+        );
+      }
+      if (pendingWritesRef.current[writeKey]?.seq === seq) {
+        delete pendingWritesRef.current[writeKey];
       }
     } catch (error) {
-      if (pendingWritesRef.current[key]?.seq === seq) {
-        delete pendingWritesRef.current[key];
+      if (pendingWritesRef.current[writeKey]?.seq === seq) {
+        delete pendingWritesRef.current[writeKey];
         setData(applyPendingOverlay(persistedDataRef.current));
       }
       setActionError(formatActionError(error));
     }
   };
 
-  // Task counting & cumulative points handler (Admin only -> Firestore)
-  const handleUpdateTaskCount = (
-    memberId: string,
+  const enqueueTaskCountUpdate = (
+    scope: 'member' | 'mentor',
+    entityId: string,
     taskId: string,
     nextCount: number,
     nextAwardedPoints = 0,
     options?: { debounceMs?: number }
   ) => {
     if (!isAdmin) return;
-    const key = completionKey(memberId, taskId);
-    const existing = pendingWritesRef.current[key];
+    const writeKey = `${scope}:${completionKey(entityId, taskId)}`;
+    const existing = pendingWritesRef.current[writeKey];
     if (existing && existing.timerId !== null) {
       window.clearTimeout(existing.timerId);
     }
@@ -828,28 +874,71 @@ export default function App() {
           : 0;
 
     const entry: PendingCountWrite = {
-      memberId,
+      scope,
+      entityId,
       taskId,
       nextCount: safeCount,
       nextAwardedPoints: safeAwarded,
       timerId: null,
       seq,
     };
-    pendingWritesRef.current[key] = entry;
+    pendingWritesRef.current[writeKey] = entry;
 
     // Immediately reflect calculated points in the UI
     setData((prev) =>
-      applyCompletionUpdateToData(prev, memberId, taskId, safeCount, safeAwarded)
+      applyCompletionUpdateToData(
+        prev,
+        scope,
+        entityId,
+        taskId,
+        safeCount,
+        safeAwarded
+      )
     );
 
     const debounceMs = options?.debounceMs ?? 0;
     if (debounceMs > 0) {
       entry.timerId = window.setTimeout(() => {
-        void flushPendingTaskCount(key);
+        void flushPendingTaskCount(writeKey);
       }, debounceMs);
     } else {
-      void flushPendingTaskCount(key);
+      void flushPendingTaskCount(writeKey);
     }
+  };
+
+  // Task counting & cumulative points handlers (Admin only -> Firestore)
+  const handleUpdateTaskCount = (
+    memberId: string,
+    taskId: string,
+    nextCount: number,
+    nextAwardedPoints = 0,
+    options?: { debounceMs?: number }
+  ) => {
+    enqueueTaskCountUpdate(
+      'member',
+      memberId,
+      taskId,
+      nextCount,
+      nextAwardedPoints,
+      options
+    );
+  };
+
+  const handleUpdateMentorTaskCount = (
+    teamId: string,
+    taskId: string,
+    nextCount: number,
+    nextAwardedPoints = 0,
+    options?: { debounceMs?: number }
+  ) => {
+    enqueueTaskCountUpdate(
+      'mentor',
+      teamId,
+      taskId,
+      nextCount,
+      nextAwardedPoints,
+      options
+    );
   };
 
   const handleResetAll = () => {
@@ -1102,6 +1191,7 @@ export default function App() {
                 data={data}
                 showHindi={showHindi}
                 onUpdateTaskCount={handleUpdateTaskCount}
+                onUpdateMentorTaskCount={handleUpdateMentorTaskCount}
                 onUpdateTeamMentorPoints={handleUpdateTeamMentorPoints}
                 onNavigateTab={handleNavigateTab}
               />
