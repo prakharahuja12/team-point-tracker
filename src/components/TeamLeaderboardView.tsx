@@ -106,6 +106,16 @@ export function TeamLeaderboardView({
                     <span>Mentor: {leader.mentorName.trim()}</span>
                   </>
                 )}
+                {leader.mentorPoints > 0 && (
+                  <>
+                    <span className="mx-2" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                      {leader.memberPoints} members + {leader.mentorPoints} mentor
+                    </span>
+                  </>
+                )}
                 {leadMargin !== null && (
                   <>
                     <span className="mx-2" aria-hidden="true">
@@ -219,6 +229,16 @@ export function TeamLeaderboardView({
                               <span>Mentor: {row.mentorName.trim()}</span>
                             </>
                           )}
+                          {row.mentorPoints > 0 && (
+                            <>
+                              <span className="mx-1.5" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                                +{row.mentorPoints} mentor
+                              </span>
+                            </>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -328,9 +348,21 @@ export function TeamLeaderboardView({
                             >
                               {row.teamName}
                             </p>
-                            {row.mentorName?.trim() && (
-                              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                                Mentor: {row.mentorName.trim()}
+                            {(row.mentorName?.trim() || row.mentorPoints > 0) && (
+                              <p className="mt-0.5 text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                                {row.mentorName?.trim() && (
+                                  <span>Mentor: {row.mentorName.trim()}</span>
+                                )}
+                                {row.mentorName?.trim() && row.mentorPoints > 0 && (
+                                  <span className="mx-1.5" aria-hidden="true">
+                                    ·
+                                  </span>
+                                )}
+                                {row.mentorPoints > 0 && (
+                                  <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                                    {row.memberPoints} members + {row.mentorPoints} mentor
+                                  </span>
+                                )}
                               </p>
                             )}
                             <div

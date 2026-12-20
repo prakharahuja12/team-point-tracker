@@ -35,7 +35,11 @@ export function LeagueSummaryStrip({
       ? memberLeaderboard[0]
       : null;
 
-  const totalPointsAwarded = memberLeaderboard.reduce(
+  const totalMentorPoints = teamLeaderboard.reduce(
+    (sum, row) => sum + row.mentorPoints,
+    0
+  );
+  const totalPointsAwarded = teamLeaderboard.reduce(
     (sum, row) => sum + row.totalPoints,
     0
   );
@@ -211,6 +215,7 @@ export function LeagueSummaryStrip({
           </p>
           <p className="mt-0.5 truncate font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-400 sm:text-xs">
             {data.teams.length}T · {data.members.length}M · {data.tasks.length} tasks
+            {totalMentorPoints > 0 ? ` · +${totalMentorPoints} mentor` : ''}
           </p>
         </div>
       </button>

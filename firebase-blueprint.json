@@ -30,6 +30,12 @@
           "maxLength": 240,
           "description": "Optional mentor role or guidance note for this team."
         },
+        "mentorPoints": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Optional bonus/awarded points assigned directly to the team mentor."
+        },
         "publicVisible": {
           "type": "boolean",
           "description": "True for public scoreboard visibility."

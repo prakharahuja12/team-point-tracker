@@ -49,6 +49,7 @@ import {
   subscribeToTrackerData,
   updateAdminCode,
   updateTeamMentorInDb,
+  updateTeamMentorPointsInDb,
 } from './firebase';
 import { LABELS, formatBi } from './labels';
 import {
@@ -700,6 +701,12 @@ export default function App() {
       'Mentor details updated.'
     );
 
+  const handleUpdateTeamMentorPoints = (teamId: string, mentorPoints: number) =>
+    runAdminMutation(
+      () => updateTeamMentorPointsInDb(teamId, mentorPoints),
+      'Mentor points updated.'
+    );
+
   const handleDeleteTeam = (teamId: string) =>
     runAdminMutation(() => deleteTeamInDb(teamId, data), 'Team deleted.');
 
@@ -1070,6 +1077,7 @@ export default function App() {
                 onAddTeam={handleAddTeam}
                 onEditTeamName={handleEditTeamName}
                 onUpdateTeamMentor={handleUpdateTeamMentor}
+                onUpdateTeamMentorPoints={handleUpdateTeamMentorPoints}
                 onDeleteTeam={handleDeleteTeam}
                 onAddMember={handleAddMember}
                 onEditMember={handleEditMember}
@@ -1094,6 +1102,7 @@ export default function App() {
                 data={data}
                 showHindi={showHindi}
                 onUpdateTaskCount={handleUpdateTaskCount}
+                onUpdateTeamMentorPoints={handleUpdateTeamMentorPoints}
                 onNavigateTab={handleNavigateTab}
               />
             )}

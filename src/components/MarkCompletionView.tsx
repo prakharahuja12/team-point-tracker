@@ -2,6 +2,7 @@ import { KeyboardEvent, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  GraduationCap,
   Minus,
   Plus,
   RotateCcw,
@@ -13,9 +14,10 @@ import {
   getCompletionCount,
   getCompletionPoints,
   getMemberPoints,
+  getMentorPoints,
   isVariableTask,
 } from '../storage';
-import { TabId, TrackerData } from '../types';
+import { TabId, Team, TrackerData } from '../types';
 import { TeamCrest } from './TeamCrest';
 
 interface MarkCompletionViewProps {
@@ -28,6 +30,10 @@ interface MarkCompletionViewProps {
     nextAwardedPoints?: number,
     options?: { debounceMs?: number }
   ) => void;
+  onUpdateTeamMentorPoints: (
+    teamId: string,
+    mentorPoints: number
+  ) => Promise<void> | void;
   onNavigateTab: (tab: TabId) => void;
 }
 
@@ -35,6 +41,7 @@ export function MarkCompletionView({
   data,
   showHindi,
   onUpdateTaskCount,
+  onUpdateTeamMentorPoints,
   onNavigateTab,
 }: MarkCompletionViewProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<string>('all');
@@ -47,11 +54,61 @@ export function MarkCompletionView({
     Record<string, string>
   >({});
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [mentorPointsDraft, setMentorPointsDraft] = useState<
+    Record<string, string>
+  >({});
+  const [mentorPointsError, setMentorPointsError] = useState<
+    Record<string, string>
+  >({});
   const fixedEditStartRef = useRef<Record<string, number>>({});
 
   const teamNameMap = new Map(data.teams.map((t) => [t.id, t.name]));
 
-  if (data.members.length === 0) {
+  const clearMentorDraftAndError = (teamId: string) => {
+    setMentorPointsDraft((prev) => {
+      if (!(teamId in prev)) return prev;
+      const next = { ...prev };
+      delete next[teamId];
+      return next;
+    });
+    setMentorPointsError((prev) => {
+      if (!(teamId in prev)) return prev;
+      const next = { ...prev };
+      delete next[teamId];
+      return next;
+    });
+  };
+
+  const handleAdjustMentorPoints = (team: Team, mode: 'add' | 'sub') => {
+    const currentPoints = getMentorPoints(team);
+    const raw = (mentorPointsDraft[team.id] ?? '').trim();
+    const parsed = Number(raw);
+    if (!raw || !Number.isInteger(parsed) || parsed <= 0) {
+      setMentorPointsError((prev) => ({
+        ...prev,
+        [team.id]:
+          mode === 'add'
+            ? 'Enter a whole number of points greater than 0.'
+            : 'Enter points to subtract (whole number greater than 0).',
+      }));
+      return;
+    }
+    if (mode === 'add' && currentPoints + parsed > 1000000) {
+      setMentorPointsError((prev) => ({
+        ...prev,
+        [team.id]: 'Mentor points cannot exceed 1,000,000.',
+      }));
+      return;
+    }
+    const nextPoints =
+      mode === 'add'
+        ? currentPoints + parsed
+        : Math.max(0, currentPoints - parsed);
+    onUpdateTeamMentorPoints(team.id, nextPoints);
+    clearMentorDraftAndError(team.id);
+  };
+
+  if (data.teams.length === 0) {
     return (
       <section className="glass-panel rounded-2xl p-6 text-left">
         <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
@@ -71,23 +128,160 @@ export function MarkCompletionView({
     );
   }
 
-  if (data.tasks.length === 0) {
+  const renderMentorPointsCard = (teamsList: Team[]) => {
+    if (teamsList.length === 0) return null;
     return (
-      <section className="glass-panel rounded-2xl p-6 text-left">
-        <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
-          {formatBi(LABELS.completionSection.heading, showHindi)}
-        </h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Add at least one task before counting completions for members.
-        </p>
-        <button
-          type="button"
-          onClick={() => onNavigateTab('tasks')}
-          className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
-        >
-          Go to {LABELS.tabs.tasks.en}
-        </button>
+      <section className="glass-panel overflow-hidden rounded-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200/85 bg-slate-50/55 px-4 py-3.5 dark:border-white/12 dark:bg-white/[0.04] sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <GraduationCap
+              className="h-5 w-5 shrink-0 text-blue-600 dark:text-sky-400"
+              aria-hidden="true"
+            />
+            <div>
+              <h3 className="font-[var(--font-display)] text-xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
+                {formatBi(LABELS.teamsSection.mentorPoints, showHindi)}
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Add bonus points directly to team mentors. These count toward each team&apos;s total.
+              </p>
+            </div>
+          </div>
+        </div>
+        <ul className="divide-y divide-slate-200/85 dark:divide-white/10">
+          {teamsList.map((team) => {
+            const mentorPts = getMentorPoints(team);
+            const hasMentor = Boolean(team.mentorName?.trim());
+            return (
+              <li
+                key={team.id}
+                className="flex flex-col gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-white/35 dark:hover:bg-white/[0.04] sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <TeamCrest name={team.name} size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
+                      {hasMentor ? team.mentorName?.trim() : `${team.name} Mentor`}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-slate-600 tabular-nums dark:text-slate-400 sm:text-sm">
+                      <span>{team.name}</span>
+                      <span className="mx-1.5 sm:mx-2" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="font-mono font-semibold text-blue-700 dark:text-sky-300">
+                        {mentorPts} {LABELS.actions.pts.en}
+                      </span>
+                    </p>
+                    {mentorPointsError[team.id] && (
+                      <p
+                        className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+                        role="alert"
+                      >
+                        {mentorPointsError[team.id]}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end shrink-0">
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000000}
+                    step={1}
+                    inputMode="numeric"
+                    value={mentorPointsDraft[team.id] ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMentorPointsDraft((prev) => ({
+                        ...prev,
+                        [team.id]: val,
+                      }));
+                      if (mentorPointsError[team.id]) {
+                        setMentorPointsError((prev) => {
+                          const next = { ...prev };
+                          delete next[team.id];
+                          return next;
+                        });
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAdjustMentorPoints(team, 'add');
+                      }
+                    }}
+                    placeholder="Pts"
+                    aria-label={`Add or subtract mentor points for ${team.name}`}
+                    className="glass-input min-h-[42px] w-24 rounded-xl px-3 py-2 font-mono text-base tabular-nums sm:text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAdjustMentorPoints(team, 'add')}
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:flex-initial whitespace-nowrap"
+                  >
+                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{LABELS.teamsSection.addMentorPoints.en}</span>
+                  </button>
+                  {mentorPts > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjustMentorPoints(team, 'sub')}
+                        title="Subtract entered points"
+                        aria-label={`Subtract mentor points for ${team.name}`}
+                        className="glass-button-secondary inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                      >
+                        <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{LABELS.teamsSection.subtractMentorPoints.en}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateTeamMentorPoints(team.id, 0);
+                          clearMentorDraftAndError(team.id);
+                        }}
+                        title={LABELS.teamsSection.resetMentorPoints.en}
+                        aria-label={`Reset mentor points for ${team.name}`}
+                        className="glass-button-secondary inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl px-2.5 py-2 text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-300 dark:hover:border-red-500/45 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:focus-visible:outline-sky-400"
+                      >
+                        <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
+    );
+  };
+
+  if (data.members.length === 0 || data.tasks.length === 0) {
+    return (
+      <div className="space-y-6 text-left">
+        {renderMentorPointsCard(data.teams)}
+        <section className="glass-panel rounded-2xl p-6 text-left">
+          <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-wide text-slate-900 dark:text-slate-50">
+            {formatBi(LABELS.completionSection.heading, showHindi)}
+          </h2>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            {data.members.length === 0
+              ? 'Add at least one member before counting tasks and awarding member points.'
+              : 'Add at least one task before counting completions for members.'}
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              onNavigateTab(data.members.length === 0 ? 'teams' : 'tasks')
+            }
+            className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+          >
+            Go to {data.members.length === 0 ? LABELS.tabs.teams.en : LABELS.tabs.tasks.en}
+          </button>
+        </section>
+      </div>
     );
   }
 
@@ -107,6 +301,19 @@ export function MarkCompletionView({
       return (
         member.name.toLowerCase().includes(normalizedQuery) ||
         teamName.includes(normalizedQuery)
+      );
+    }
+    return true;
+  });
+
+  const filteredMentorTeams = data.teams.filter((team) => {
+    if (effectiveTeamFilter !== 'all' && team.id !== effectiveTeamFilter) {
+      return false;
+    }
+    if (normalizedQuery) {
+      return (
+        team.name.toLowerCase().includes(normalizedQuery) ||
+        (team.mentorName ?? '').toLowerCase().includes(normalizedQuery)
       );
     }
     return true;
@@ -430,6 +637,9 @@ export function MarkCompletionView({
           />
         </div>
       </div>
+
+      {/* Mentor Points Section */}
+      {renderMentorPointsCard(filteredMentorTeams)}
 
       {/* Collapsible Member List */}
       {filteredMembers.length === 0 ? (

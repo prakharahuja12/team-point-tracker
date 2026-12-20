@@ -28,6 +28,10 @@ export const LABELS = {
     noMentor: { en: 'No mentor assigned to this team yet.', hi: 'इस टीम के लिए अभी कोई मेंटर नहीं जोड़ा गया है।' },
     assignMentor: { en: 'Assign Mentor', hi: 'मेंटर जोड़ें' },
     editMentor: { en: 'Edit Mentor', hi: 'मेंटर बदलें' },
+    mentorPoints: { en: 'Mentor Points', hi: 'मेंटर अंक' },
+    addMentorPoints: { en: 'Add Pts', hi: 'अंक जोड़ें' },
+    subtractMentorPoints: { en: 'Sub', hi: 'घटाएं' },
+    resetMentorPoints: { en: 'Reset mentor points to 0', hi: 'मेंटर अंक 0 करें' },
   },
   membersSection: {
     heading: { en: 'Members', hi: 'सदस्य' },
@@ -74,8 +78,8 @@ export const LABELS = {
     },
     teamHeading: { en: 'Team Leaderboard', hi: 'टीम लीडरबोर्ड' },
     teamSubtitle: {
-      en: 'All teams ranked by the combined points of their members.',
-      hi: 'सभी सदस्यों के कुल अंकों के आधार पर टीमों की रैंकिंग।',
+      en: 'All teams ranked by combined member and mentor points.',
+      hi: 'सभी सदस्यों और मेंटर के कुल अंकों के आधार पर टीमों की रैंकिंग।',
     },
     rank: { en: 'Rank', hi: 'रैंक' },
     name: { en: 'Name', hi: 'नाम' },

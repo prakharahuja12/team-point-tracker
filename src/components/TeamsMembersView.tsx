@@ -2,8 +2,10 @@ import { FormEvent, useState } from 'react';
 import {
   Check,
   GraduationCap,
+  Minus,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
   UserPlus,
@@ -11,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { getCompletionCount, getMemberPoints } from '../storage';
+import { getCompletionCount, getMemberPoints, getMentorPoints } from '../storage';
 import { Member, Team, TrackerData } from '../types';
 import { ConfirmModal } from './ConfirmModal';
 import { TeamCrest } from './TeamCrest';
@@ -26,6 +28,10 @@ interface TeamsMembersViewProps {
     teamId: string,
     mentorName: string,
     mentorNote: string
+  ) => Promise<void> | void;
+  onUpdateTeamMentorPoints: (
+    teamId: string,
+    mentorPoints: number
   ) => Promise<void> | void;
   onDeleteTeam: (teamId: string) => Promise<void> | void;
   onAddMember: (name: string, teamId: string) => Promise<void> | void;
@@ -45,6 +51,7 @@ export function TeamsMembersView({
   onAddTeam,
   onEditTeamName,
   onUpdateTeamMentor,
+  onUpdateTeamMentorPoints,
   onDeleteTeam,
   onAddMember,
   onEditMember,
@@ -75,6 +82,12 @@ export function TeamsMembersView({
   );
   const [editMentorName, setEditMentorName] = useState('');
   const [editMentorNote, setEditMentorNote] = useState('');
+  const [mentorPointsDraft, setMentorPointsDraft] = useState<
+    Record<string, string>
+  >({});
+  const [mentorPointsError, setMentorPointsError] = useState<
+    Record<string, string>
+  >({});
 
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -157,6 +170,53 @@ export function TeamsMembersView({
   const saveMentorEdit = (teamId: string) => {
     onUpdateTeamMentor(teamId, editMentorName.trim(), editMentorNote.trim());
     setEditingMentorTeamId(null);
+  };
+
+  const clearMentorPointsDraft = (teamId: string) => {
+    setMentorPointsDraft((prev) => {
+      if (!(teamId in prev)) return prev;
+      const next = { ...prev };
+      delete next[teamId];
+      return next;
+    });
+    setMentorPointsError((prev) => {
+      if (!(teamId in prev)) return prev;
+      const next = { ...prev };
+      delete next[teamId];
+      return next;
+    });
+  };
+
+  const handleAdjustMentorPoints = (
+    team: Team,
+    mode: 'add' | 'sub'
+  ) => {
+    const currentPoints = getMentorPoints(team);
+    const raw = (mentorPointsDraft[team.id] ?? '').trim();
+    const parsed = Number(raw);
+    if (!raw || !Number.isInteger(parsed) || parsed <= 0) {
+      setMentorPointsError((prev) => ({
+        ...prev,
+        [team.id]:
+          mode === 'add'
+            ? 'Enter a whole number of points greater than 0.'
+            : 'Enter points to subtract (whole number greater than 0).',
+      }));
+      return;
+    }
+    if (mode === 'add' && currentPoints + parsed > 1000000) {
+      setMentorPointsError((prev) => ({
+        ...prev,
+        [team.id]: 'Mentor points cannot exceed 1,000,000.',
+      }));
+      return;
+    }
+    const nextPoints =
+      mode === 'add'
+        ? currentPoints + parsed
+        : Math.max(0, currentPoints - parsed);
+    onUpdateTeamMentorPoints(team.id, nextPoints);
+    clearMentorPointsDraft(team.id);
   };
 
   const handleMemberSubmit = async (e: FormEvent) => {
@@ -489,7 +549,7 @@ export function TeamsMembersView({
                 : allTeamMembers.filter((m) =>
                     m.name.toLowerCase().includes(normalizedRosterQuery)
                   );
-              const teamPoints = allTeamMembers.reduce(
+              const memberPoints = allTeamMembers.reduce(
                 (sum, m) =>
                   sum +
                   getMemberPoints(
@@ -501,6 +561,8 @@ export function TeamsMembersView({
                   ),
                 0
               );
+              const mentorPoints = getMentorPoints(team);
+              const teamPoints = memberPoints + mentorPoints;
 
               const activeTeamPanel = teamActiveTab[team.id] ?? 'members';
               const hasMentor = Boolean(team.mentorName?.trim());
@@ -590,6 +652,11 @@ export function TeamsMembersView({
                               <span className="font-mono font-semibold text-blue-700 dark:text-sky-300">
                                 {teamPoints} {LABELS.actions.pts.en}
                               </span>
+                              {mentorPoints > 0 && (
+                                <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400">
+                                  (+{mentorPoints} mentor)
+                                </span>
+                              )}
                               {hasMentor && (
                                 <>
                                   <span aria-hidden="true">·</span>
@@ -741,55 +808,147 @@ export function TeamsMembersView({
                             </div>
                           </div>
                         ) : (
-                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-start gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-white/80 shadow-xs dark:border-white/15 dark:bg-white/10">
-                                <GraduationCap
-                                  className={`h-5 w-5 ${
-                                    hasMentor
-                                      ? 'text-blue-600 dark:text-sky-400'
-                                      : 'text-slate-400 dark:text-slate-500'
-                                  }`}
-                                  aria-hidden="true"
-                                />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">
-                                  {formatBi(LABELS.teamsSection.mentorName, showHindi)}
-                                </p>
-                                {hasMentor ? (
-                                  <>
-                                    <p className="mt-0.5 text-lg font-semibold text-slate-900 dark:text-slate-50">
-                                      {team.mentorName?.trim()}
-                                    </p>
-                                    {team.mentorNote?.trim() && (
-                                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-                                        {team.mentorNote.trim()}
+                          <div className="space-y-4">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div className="flex items-start gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/90 bg-white/80 shadow-xs dark:border-white/15 dark:bg-white/10">
+                                  <GraduationCap
+                                    className={`h-5 w-5 ${
+                                      hasMentor
+                                        ? 'text-blue-600 dark:text-sky-400'
+                                        : 'text-slate-400 dark:text-slate-500'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">
+                                    {formatBi(LABELS.teamsSection.mentorName, showHindi)}
+                                  </p>
+                                  {hasMentor ? (
+                                    <>
+                                      <p className="mt-0.5 text-lg font-semibold text-slate-900 dark:text-slate-50">
+                                        {team.mentorName?.trim()}
                                       </p>
-                                    )}
-                                  </>
-                                ) : (
-                                  <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-                                    {formatBi(LABELS.teamsSection.noMentor, showHindi)}
+                                      {team.mentorNote?.trim() && (
+                                        <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                                          {team.mentorNote.trim()}
+                                        </p>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                                      {formatBi(LABELS.teamsSection.noMentor, showHindi)}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => startEditingMentor(team)}
+                                  className="glass-button-secondary inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium hover:border-blue-300 hover:text-blue-700 dark:hover:border-sky-400/50 dark:hover:text-sky-300 sm:w-auto whitespace-nowrap shrink-0"
+                                >
+                                  <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  <span>
+                                    {hasMentor
+                                      ? formatBi(LABELS.teamsSection.editMentor, showHindi)
+                                      : formatBi(LABELS.teamsSection.assignMentor, showHindi)}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Mentor Points Row */}
+                            <div className="flex flex-col gap-3 border-t border-slate-200/85 pt-4 dark:border-white/12 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <p className="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">
+                                  {formatBi(LABELS.teamsSection.mentorPoints, showHindi)}
+                                </p>
+                                <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-blue-700 dark:text-sky-300">
+                                  {mentorPoints} {LABELS.actions.pts.en}
+                                </p>
+                                {mentorPointsError[team.id] && (
+                                  <p
+                                    className="mt-1 text-xs font-medium text-red-600 dark:text-red-400"
+                                    role="alert"
+                                  >
+                                    {mentorPointsError[team.id]}
                                   </p>
                                 )}
                               </div>
-                            </div>
 
-                            {isAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => startEditingMentor(team)}
-                                className="glass-button-secondary inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium hover:border-blue-300 hover:text-blue-700 dark:hover:border-sky-400/50 dark:hover:text-sky-300 sm:w-auto whitespace-nowrap shrink-0"
-                              >
-                                <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                <span>
-                                  {hasMentor
-                                    ? formatBi(LABELS.teamsSection.editMentor, showHindi)
-                                    : formatBi(LABELS.teamsSection.assignMentor, showHindi)}
-                                </span>
-                              </button>
-                            )}
+                              {isAdmin && (
+                                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={1000000}
+                                    step={1}
+                                    inputMode="numeric"
+                                    value={mentorPointsDraft[team.id] ?? ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setMentorPointsDraft((prev) => ({
+                                        ...prev,
+                                        [team.id]: val,
+                                      }));
+                                      if (mentorPointsError[team.id]) {
+                                        setMentorPointsError((prev) => {
+                                          const next = { ...prev };
+                                          delete next[team.id];
+                                          return next;
+                                        });
+                                      }
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleAdjustMentorPoints(team, 'add');
+                                      }
+                                    }}
+                                    placeholder="Pts"
+                                    aria-label={`Add or subtract mentor points for ${team.name}`}
+                                    className="glass-input min-h-[42px] w-24 rounded-xl px-3 py-2 font-mono text-base tabular-nums sm:text-sm"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAdjustMentorPoints(team, 'add')}
+                                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all duration-150 hover:bg-blue-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:bg-sky-500 dark:text-slate-950 dark:shadow-sky-500/20 dark:hover:bg-sky-400 dark:focus-visible:outline-sky-400 sm:flex-initial whitespace-nowrap"
+                                  >
+                                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>{LABELS.teamsSection.addMentorPoints.en}</span>
+                                  </button>
+                                  {mentorPoints > 0 && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAdjustMentorPoints(team, 'sub')}
+                                        title="Subtract entered points"
+                                        aria-label={`Subtract mentor points for ${team.name}`}
+                                        className="glass-button-secondary inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                                      >
+                                        <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span>{LABELS.teamsSection.subtractMentorPoints.en}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          onUpdateTeamMentorPoints(team.id, 0);
+                                          clearMentorPointsDraft(team.id);
+                                        }}
+                                        title={LABELS.teamsSection.resetMentorPoints.en}
+                                        aria-label={`Reset mentor points for ${team.name}`}
+                                        className="glass-button-secondary inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl px-2.5 py-2 text-slate-600 hover:border-red-300 hover:bg-red-50/90 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-300 dark:hover:border-red-500/45 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:focus-visible:outline-sky-400"
+                                      >
+                                        <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>

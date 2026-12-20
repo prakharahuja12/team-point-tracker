@@ -350,6 +350,12 @@ export function subscribeToTrackerData(
             name: typeof v.name === 'string' ? v.name : '',
             mentorName: typeof v.mentorName === 'string' ? v.mentorName : '',
             mentorNote: typeof v.mentorNote === 'string' ? v.mentorNote : '',
+            mentorPoints:
+              typeof v.mentorPoints === 'number' &&
+              Number.isFinite(v.mentorPoints) &&
+              v.mentorPoints > 0
+                ? Math.min(1000000, Math.trunc(v.mentorPoints))
+                : 0,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -465,6 +471,7 @@ export async function addTeamInDb(
       name: safeName,
       mentorName: safeMentorName,
       mentorNote: safeMentorNote,
+      mentorPoints: 0,
       publicVisible: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -503,6 +510,25 @@ export async function updateTeamMentorInDb(
     await updateDoc(doc(db, 'teams', teamId), {
       mentorName: safeMentorName,
       mentorNote: safeMentorNote,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateTeamMentorPointsInDb(
+  teamId: string,
+  mentorPoints: number
+): Promise<void> {
+  const safePoints =
+    typeof mentorPoints === 'number' && Number.isFinite(mentorPoints)
+      ? Math.min(1000000, Math.max(0, Math.trunc(mentorPoints)))
+      : 0;
+  const path = `teams/${teamId}`;
+  try {
+    await updateDoc(doc(db, 'teams', teamId), {
+      mentorPoints: safePoints,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -799,6 +825,7 @@ export async function loadSampleDataInDb(): Promise<void> {
         name: team.name,
         mentorName: sanitizeText(team.mentorName ?? '', 80),
         mentorNote: sanitizeText(team.mentorNote ?? '', 240),
+        mentorPoints: 0,
         publicVisible: true,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

@@ -213,12 +213,13 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
     sanitizePdfText(row.teamName),
     row.mentorName?.trim() ? sanitizePdfText(row.mentorName.trim()) : '-',
     String(row.memberCount),
+    `${row.mentorPoints} pts`,
     `${row.totalPoints} pts`,
   ]);
 
   autoTable(doc, {
     startY,
-    head: [['Rank', 'Team Name', 'Mentor', 'Members', 'Total Points']],
+    head: [['Rank', 'Team Name', 'Mentor', 'Members', 'Mentor Pts', 'Total Points']],
     body: tableRows,
     margin: { left: 14, right: 14, bottom: 18 },
     theme: 'grid',
@@ -240,16 +241,17 @@ export function exportTeamLeaderboardPdf(rows: TeamLeaderboardRow[]): void {
       fillColor: [248, 250, 252],
     },
     columnStyles: {
-      0: { cellWidth: 28, fontStyle: 'bold' },
-      3: { halign: 'right', cellWidth: 22 },
-      4: { halign: 'right', cellWidth: 28, fontStyle: 'bold' },
+      0: { cellWidth: 26, fontStyle: 'bold' },
+      3: { halign: 'right', cellWidth: 19 },
+      4: { halign: 'right', cellWidth: 24 },
+      5: { halign: 'right', cellWidth: 26, fontStyle: 'bold' },
     },
     didParseCell: (hookData) => {
       if (hookData.section === 'body') {
         const row = rows[hookData.row.index];
         if (row && row.rank === 1 && row.totalPoints > 0) {
           hookData.cell.styles.fillColor = [239, 246, 255];
-          if (hookData.column.index === 0 || hookData.column.index === 4) {
+          if (hookData.column.index === 0 || hookData.column.index === 5) {
             hookData.cell.styles.textColor = [29, 78, 216];
           }
         }

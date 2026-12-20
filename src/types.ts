@@ -14,6 +14,7 @@ export interface Team {
   name: string;
   mentorName?: string;
   mentorNote?: string;
+  mentorPoints?: number;
 }
 
 export interface Member {
@@ -70,5 +71,7 @@ export interface TeamLeaderboardRow {
   teamName: string;
   mentorName?: string;
   memberCount: number;
+  memberPoints: number;
+  mentorPoints: number;
   totalPoints: number;
 }

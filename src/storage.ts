@@ -87,18 +87,21 @@ export function getSampleData(): TrackerData {
       name: 'Team Disha',
       mentorName: 'Dr. Priya Nair',
       mentorNote: 'Design & weekly presentation mentor',
+      mentorPoints: 0,
     },
     {
       id: 'team_2',
       name: 'Team Udaan',
       mentorName: 'Prof. Vikram Rao',
       mentorNote: 'Technical reviews & peer mentoring lead',
+      mentorPoints: 0,
     },
     {
       id: 'team_3',
       name: 'Team Pragati',
       mentorName: 'Anjali Kulkarni',
       mentorNote: 'Reflection & team coordination mentor',
+      mentorPoints: 0,
     },
   ];
 
@@ -142,13 +145,18 @@ function sanitizeData(raw: unknown): TrackerData {
   }
   const obj = raw as Record<string, unknown>;
   const teams: Team[] = Array.isArray(obj.teams)
-    ? obj.teams.filter(
-        (t): t is Team =>
-          Boolean(t) &&
-          typeof t === 'object' &&
-          typeof (t as Team).id === 'string' &&
-          typeof (t as Team).name === 'string'
-      )
+    ? obj.teams
+        .filter(
+          (t): t is Team =>
+            Boolean(t) &&
+            typeof t === 'object' &&
+            typeof (t as Team).id === 'string' &&
+            typeof (t as Team).name === 'string'
+        )
+        .map((t) => ({
+          ...t,
+          mentorPoints: getMentorPoints(t),
+        }))
     : [];
 
   const teamIds = new Set(teams.map((t) => t.id));
@@ -303,6 +311,14 @@ export function saveAdminPassword(password: string): void {
   }
 }
 
+export function getMentorPoints(team: Pick<Team, 'mentorPoints'>): number {
+  const raw = team.mentorPoints;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.min(1000000, Math.trunc(raw));
+  }
+  return 0;
+}
+
 export function getMemberPoints(
   memberId: string,
   tasks: Task[],
@@ -386,7 +402,7 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
 
   const rows = data.teams.map((team) => {
     const teamMembers = data.members.filter((m) => m.teamId === team.id);
-    const totalPoints = teamMembers.reduce((teamSum, member) => {
+    const memberPoints = teamMembers.reduce((teamSum, member) => {
       const completedIds = data.completions[member.id] ?? [];
       const memberPts = completedIds.reduce((sum, taskId) => {
         const task = taskMap.get(taskId);
@@ -403,6 +419,8 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
       }, 0);
       return teamSum + memberPts;
     }, 0);
+    const mentorPoints = getMentorPoints(team);
+    const totalPoints = memberPoints + mentorPoints;
 
     return {
       rank: 0,
@@ -410,6 +428,8 @@ export function computeTeamLeaderboard(data: TrackerData): TeamLeaderboardRow[] 
       teamName: team.name,
       mentorName: team.mentorName,
       memberCount: teamMembers.length,
+      memberPoints,
+      mentorPoints,
       totalPoints,
     };
   });
