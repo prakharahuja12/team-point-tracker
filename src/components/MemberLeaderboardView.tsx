@@ -1,10 +1,24 @@
-import { useMemo, useState } from 'react';
-import { Award, FileDown, Search, X } from 'lucide-react';
+import { Fragment, useMemo, useState } from 'react';
+import {
+  Award,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileDown,
+  Search,
+  X,
+} from 'lucide-react';
 import { LABELS, formatBi } from '../labels';
-import { MemberLeaderboardRow, TabId } from '../types';
+import {
+  getCompletionCount,
+  getCompletionPoints,
+  isVariableTask,
+} from '../storage';
+import { MemberLeaderboardRow, TabId, TrackerData } from '../types';
 
 interface MemberLeaderboardViewProps {
   rows: MemberLeaderboardRow[];
+  data: TrackerData;
   showHindi: boolean;
   isAdmin: boolean;
   onNavigateTab: (tab: TabId) => void;
@@ -12,6 +26,7 @@ interface MemberLeaderboardViewProps {
 
 export function MemberLeaderboardView({
   rows,
+  data,
   showHindi,
   isAdmin,
   onNavigateTab,
@@ -19,6 +34,7 @@ export function MemberLeaderboardView({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState('all');
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [expandedMemberId, setExpandedMemberId] = useState<string | null>(null);
 
   const teamsInRows = useMemo(() => {
     const map = new Map<string, string>();
@@ -61,6 +77,119 @@ export function MemberLeaderboardView({
     0,
     allPodiumCandidates.length - podiumRows.length
   );
+
+  const taskMap = useMemo(
+    () => new Map(data.tasks.map((t) => [t.id, t])),
+    [data.tasks]
+  );
+
+  const toggleMemberExpanded = (memberId: string) => {
+    setExpandedMemberId((prev) => (prev === memberId ? null : memberId));
+  };
+
+  const getMemberTaskBreakdown = (memberId: string) => {
+    const completedIds = data.completions[memberId] ?? [];
+    return completedIds
+      .map((taskId) => {
+        const task = taskMap.get(taskId);
+        if (!task) return null;
+        const count = getCompletionCount(
+          memberId,
+          taskId,
+          data.completions,
+          data.completionCounts
+        );
+        if (count <= 0) return null;
+        const earnedPoints = getCompletionPoints(
+          memberId,
+          task,
+          data.awardedPoints,
+          data.completionCounts
+        );
+        return {
+          taskId,
+          taskName: task.name,
+          count,
+          earnedPoints,
+          unitPoints: task.points,
+          variable: isVariableTask(task),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => {
+        if (b.earnedPoints !== a.earnedPoints) {
+          return b.earnedPoints - a.earnedPoints;
+        }
+        return a.taskName.localeCompare(b.taskName);
+      });
+  };
+
+  const renderMemberTasksPanel = (memberId: string, compact = false) => {
+    const items = getMemberTaskBreakdown(memberId);
+    const totalCount = items.reduce((sum, item) => sum + item.count, 0);
+
+    if (items.length === 0) {
+      return (
+        <div
+          className={`animate-panel-reveal text-xs text-slate-600 dark:text-slate-400 sm:text-sm ${
+            compact ? 'pt-3 border-t border-slate-200/80 dark:border-white/10' : ''
+          }`}
+        >
+          No tasks completed yet.
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={`animate-panel-reveal ${
+          compact ? 'mt-3.5 border-t border-slate-200/80 pt-3 dark:border-white/10' : ''
+        }`}
+      >
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-600 dark:text-slate-400">
+            <CheckCircle2
+              className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+            <span>Completed Tasks</span>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+            {items.length} {items.length === 1 ? 'task' : 'tasks'} · {totalCount} counted
+          </span>
+        </div>
+
+        <ul className="divide-y divide-slate-200/75 overflow-hidden rounded-xl border border-slate-200/80 bg-white/55 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.04]">
+          {items.map((item) => (
+            <li
+              key={item.taskId}
+              className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-medium text-slate-900 dark:text-slate-100">
+                  {item.taskName}
+                </p>
+                <p className="text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                  {item.variable ? (
+                    <>
+                      {item.count} {item.count === 1 ? 'time' : 'times'} · varying
+                    </>
+                  ) : (
+                    <>
+                      {item.count}× ({item.unitPoints} {LABELS.actions.pts.en} each)
+                    </>
+                  )}
+                </p>
+              </div>
+              <span className="font-mono text-xs font-bold text-emerald-700 tabular-nums whitespace-nowrap shrink-0 dark:text-emerald-400 sm:text-sm">
+                +{item.earnedPoints} {LABELS.actions.pts.en}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
 
   const handleExportPdf = async () => {
     if (exportingPdf || rows.length === 0) return;
@@ -193,7 +322,7 @@ export function MemberLeaderboardView({
                 className={`glass-panel glass-card-interactive flex flex-col justify-between rounded-2xl p-5 ${style.cardHighlight}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span
                         className={`font-[var(--font-display)] text-3xl font-bold leading-none tabular-nums ${style.rankTextClass}`}
@@ -212,7 +341,7 @@ export function MemberLeaderboardView({
                         </span>
                       )}
                     </div>
-                    <h3 className="mt-3 text-lg font-semibold text-slate-900 dark:text-slate-50">
+                    <h3 className="mt-3 truncate text-lg font-semibold text-slate-900 dark:text-slate-50">
                       {row.name}
                     </h3>
                     <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
@@ -364,60 +493,78 @@ export function MemberLeaderboardView({
                 row.totalPoints > 0
                   ? Math.max(4, Math.round((row.totalPoints / topScore) * 100))
                   : 0;
+              const isExpanded = expandedMemberId === row.memberId;
 
               return (
                 <li
                   key={row.memberId}
                   className={`px-4 py-3.5 transition-colors duration-150 ${style.rowBg}`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span
-                        className={`pt-0.5 font-mono text-sm tabular-nums shrink-0 ${style.rankTextClass}`}
-                      >
-                        #{row.rank}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
-                            {row.name}
+                  <button
+                    type="button"
+                    onClick={() => toggleMemberExpanded(row.memberId)}
+                    aria-expanded={isExpanded}
+                    className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          className={`pt-0.5 font-mono text-sm tabular-nums shrink-0 ${style.rankTextClass}`}
+                        >
+                          #{row.rank}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
+                              {row.name}
+                            </p>
+                            {style.medalLabel && (
+                              <Award
+                                className={`h-3.5 w-3.5 shrink-0 ${style.medalColorClass}`}
+                                aria-label={style.medalLabel}
+                              />
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400">
+                            {row.teamName}
+                            <span className="mx-1.5" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="tabular-nums">
+                              {row.completedCount} counted
+                            </span>
                           </p>
-                          {style.medalLabel && (
-                            <Award
-                              className={`h-3.5 w-3.5 shrink-0 ${style.medalColorClass}`}
-                              aria-label={style.medalLabel}
-                            />
-                          )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400">
-                          {row.teamName}
-                          <span className="mx-1.5" aria-hidden="true">
-                            ·
-                          </span>
-                          <span className="tabular-nums">
-                            {row.completedCount} counted
-                          </span>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <p
+                          className={`font-mono text-base font-bold tabular-nums whitespace-nowrap ${style.pointsClass}`}
+                        >
+                          {row.totalPoints} {LABELS.actions.pts.en}
                         </p>
+                        <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 dark:text-sky-300">
+                          <span>{isExpanded ? 'Hide' : 'Tasks'}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                        </span>
                       </div>
                     </div>
-
-                    <div className="text-right shrink-0">
-                      <p
-                        className={`font-mono text-base font-bold tabular-nums whitespace-nowrap ${style.pointsClass}`}
-                      >
-                        {row.totalPoints} {LABELS.actions.pts.en}
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
-                    aria-hidden="true"
-                  >
                     <div
-                      className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.barClass}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                      className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.barClass}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </button>
+
+                  {isExpanded && renderMemberTasksPanel(row.memberId, true)}
                 </li>
               );
             })}
@@ -440,6 +587,9 @@ export function MemberLeaderboardView({
                   <th className="px-5 py-3.5 text-right whitespace-nowrap">
                     {formatBi(LABELS.leaderboards.totalPoints, showHindi)}
                   </th>
+                  <th className="px-5 py-3.5 text-right whitespace-nowrap">
+                    {LABELS.tabs.tasks.en}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/85 dark:divide-white/10">
@@ -449,55 +599,94 @@ export function MemberLeaderboardView({
                     row.totalPoints > 0
                       ? Math.max(4, Math.round((row.totalPoints / topScore) * 100))
                       : 0;
+                  const isExpanded = expandedMemberId === row.memberId;
 
                   return (
-                    <tr
-                      key={row.memberId}
-                      className={`transition-colors duration-150 ${style.rowBg}`}
-                    >
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`font-mono text-base tabular-nums ${style.rankTextClass}`}
-                          >
-                            #{row.rank}
-                          </span>
-                          {style.medalLabel && (
+                    <Fragment key={row.memberId}>
+                      <tr
+                        onClick={() => toggleMemberExpanded(row.memberId)}
+                        className={`cursor-pointer transition-colors duration-150 ${style.rowBg}`}
+                      >
+                        <td className="px-5 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
                             <span
-                              className={`inline-flex items-center gap-1 text-xs font-semibold ${style.medalColorClass}`}
+                              className={`font-mono text-base tabular-nums ${style.rankTextClass}`}
                             >
-                              <Award
-                                className={`h-4 w-4 shrink-0 ${style.medalColorClass}`}
+                              #{row.rank}
+                            </span>
+                            {style.medalLabel && (
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-semibold ${style.medalColorClass}`}
+                              >
+                                <Award
+                                  className={`h-4 w-4 shrink-0 ${style.medalColorClass}`}
+                                  aria-hidden="true"
+                                />
+                                <span>{style.medalLabel}</span>
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="text-base font-semibold text-slate-900 dark:text-slate-50">
+                            {row.name}
+                          </div>
+                          <div
+                            className="mt-1.5 h-1.5 w-32 max-w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
+                            aria-hidden="true"
+                          >
+                            <div
+                              className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.barClass}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-400">
+                          {row.teamName}
+                        </td>
+                        <td
+                          className={`px-5 py-4 text-right font-mono text-base font-bold tabular-nums whitespace-nowrap ${style.pointsClass}`}
+                        >
+                          {row.totalPoints} {LABELS.actions.pts.en}
+                        </td>
+                        <td className="px-5 py-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleMemberExpanded(row.memberId);
+                            }}
+                            aria-expanded={isExpanded}
+                            aria-label={`${isExpanded ? 'Hide' : 'View'} completed tasks for ${row.name}`}
+                            className="glass-button-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-100 dark:hover:border-sky-400/50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400 whitespace-nowrap"
+                          >
+                            <span className="font-mono tabular-nums">
+                              {row.completedCount}
+                            </span>
+                            <span>{isExpanded ? 'Hide' : 'View'}</span>
+                            {isExpanded ? (
+                              <ChevronUp
+                                className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-sky-400"
                                 aria-hidden="true"
                               />
-                              <span>{style.medalLabel}</span>
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="text-base font-semibold text-slate-900 dark:text-slate-50">
-                          {row.name}
-                        </div>
-                        <div
-                          className="mt-1.5 h-1.5 w-32 max-w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800/80"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className={`h-full rounded-full transition-[width] duration-500 ease-out ${style.barClass}`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-400">
-                        {row.teamName}
-                      </td>
-                      <td
-                        className={`px-5 py-4 text-right font-mono text-base font-bold tabular-nums whitespace-nowrap ${style.pointsClass}`}
-                      >
-                        {row.totalPoints} {LABELS.actions.pts.en}
-                      </td>
-                    </tr>
+                            ) : (
+                              <ChevronDown
+                                className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {isExpanded && (
+                        <tr className="bg-slate-50/55 dark:bg-white/[0.025]">
+                          <td colSpan={5} className="px-5 py-3.5">
+                            {renderMemberTasksPanel(row.memberId)}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>

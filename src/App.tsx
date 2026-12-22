@@ -1200,6 +1200,7 @@ export default function App() {
             {currentTab === 'member-leaderboard' && (
               <MemberLeaderboardView
                 rows={memberLeaderboard}
+                data={data}
                 showHindi={showHindi}
                 isAdmin={isAdmin}
                 onNavigateTab={handleNavigateTab}
